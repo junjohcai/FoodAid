@@ -1,0 +1,183 @@
+﻿@inject IDonationService DonationService
+@inject IAuthService AuthService
+@inject NavigationManager Navigation
+@implements IDisposable
+
+<div class="flex flex-col h-full bg-white border-r border-[#EBECE7] w-64 lg:w-72 shrink-0 select-none">
+    <!-- Brand / Logo -->
+    <div class="p-6 pb-5">
+        <NavLink href="" class="flex items-center gap-3 group">
+            <div class="w-10 h-10 rounded-xl bg-[#1E3E2B] flex items-center justify-center text-white shadow-sm transition-transform group-hover:scale-105">
+                <!-- Leaf Icon -->
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+                    <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+                </svg>
+            </div>
+            <div>
+                <span class="text-xl font-bold tracking-tight text-gray-900 leading-none">sharegood</span>
+                <p class="text-[11px] text-gray-400 mt-1 font-normal tracking-tight">A little shared. A lot changed.</p>
+            </div>
+        </NavLink>
+    </div>
+
+    <!-- Workspace Navigation -->
+    <div class="px-4 py-2 flex-1 overflow-y-auto space-y-6">
+        <div>
+            <div class="px-3 pb-2 text-[11px] font-semibold tracking-wider text-gray-400 uppercase">
+                Workspace
+            </div>
+            <nav class="space-y-1">
+                <!-- Browse donations -->
+                <NavLink href="" Match="NavLinkMatch.All"
+                         class="group flex items-center gap-3.5 px-3.5 py-2.5 text-sm font-medium rounded-xl transition-colors text-gray-600 hover:text-gray-900 hover:bg-[#F4F6F4]"
+                         ActiveClass="bg-[#EAF2EC] text-[#1E3E2B] font-semibold">
+                    <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect width="7" height="7" x="3" y="3" rx="1.5" />
+                        <rect width="7" height="7" x="14" y="3" rx="1.5" />
+                        <rect width="7" height="7" x="14" y="14" rx="1.5" />
+                        <rect width="7" height="7" x="3" y="14" rx="1.5" />
+                    </svg>
+                    <span>Browse donations</span>
+                </NavLink>
+
+                <!-- My reservations -->
+                <NavLink href="reservations"
+                         class="group flex items-center gap-3.5 px-3.5 py-2.5 text-sm font-medium rounded-xl transition-colors text-gray-600 hover:text-gray-900 hover:bg-[#F4F6F4]"
+                         ActiveClass="bg-[#EAF2EC] text-[#1E3E2B] font-semibold">
+                    <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                    </svg>
+                    <span>My reservations</span>
+                    @if (ReservationsCount > 0)
+                    {
+                        <span class="ml-auto text-[11px] font-semibold bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">@ReservationsCount</span>
+                    }
+                </NavLink>
+
+                <!-- My donations -->
+                <NavLink href="donations"
+                         class="group flex items-center gap-3.5 px-3.5 py-2.5 text-sm font-medium rounded-xl transition-colors text-gray-600 hover:text-gray-900 hover:bg-[#F4F6F4]"
+                         ActiveClass="bg-[#EAF2EC] text-[#1E3E2B] font-semibold">
+                    <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                        <path d="m3.3 7 8.7 5 8.7-5" />
+                        <path d="M12 22V12" />
+                    </svg>
+                    <span>My donations</span>
+                </NavLink>
+
+                <!-- Pickup schedule -->
+                <NavLink href="schedule"
+                         class="group flex items-center gap-3.5 px-3.5 py-2.5 text-sm font-medium rounded-xl transition-colors text-gray-600 hover:text-gray-900 hover:bg-[#F4F6F4]"
+                         ActiveClass="bg-[#EAF2EC] text-[#1E3E2B] font-semibold">
+                    <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10" />
+                        <polyline points="12 6 12 12 16 14" />
+                    </svg>
+                    <span>Pickup schedule</span>
+                </NavLink>
+
+                <!-- History & reports -->
+                <NavLink href="history"
+                         class="group flex items-center gap-3.5 px-3.5 py-2.5 text-sm font-medium rounded-xl transition-colors text-gray-600 hover:text-gray-900 hover:bg-[#F4F6F4]"
+                         ActiveClass="bg-[#EAF2EC] text-[#1E3E2B] font-semibold">
+                    <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" x2="18" y1="20" y2="10" />
+                        <line x1="12" x2="12" y1="20" y2="4" />
+                        <line x1="6" x2="6" y1="20" y2="14" />
+                    </svg>
+                    <span>History & reports</span>
+                </NavLink>
+            </nav>
+        </div>
+
+        <!-- Sidebar Impact Callout Card (as in mockup) -->
+        <div class="p-4 bg-[#EAF2EC]/70 border border-[#DCE8DE] rounded-2xl">
+            <div class="flex items-center gap-2 mb-2">
+                <div class="w-6 h-6 rounded-lg bg-white/80 text-[#1E3E2B] flex items-center justify-center">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+                    </svg>
+                </div>
+                <span class="text-xs font-semibold text-gray-900">Good food. Great impact.</span>
+            </div>
+            <p class="text-[12px] text-gray-600 leading-snug">
+                Together, we've saved
+                <strong class="text-gray-900 font-bold">@DonationService.Metrics.TotalMealsSaved.ToString("N0") meals</strong>
+                in our community this month
+            </p>
+        </div>
+    </div>
+
+    <!-- Sidebar Bottom / User Profile -->
+    <div class="p-4 border-t border-[#EBECE7] space-y-3">
+        <!-- Help & Support link -->
+        <a href="javascript:void(0)" @onclick="ShowHelpModal"
+           class="flex items-center gap-3 px-3 py-2 text-xs font-medium text-gray-500 hover:text-gray-900 rounded-lg hover:bg-gray-50 transition-colors">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                <path d="M12 17h.01" />
+            </svg>
+            <span>Help & support</span>
+        </a>
+
+        <!-- Profile Bar -->
+        <div class="flex items-center gap-3 px-2 py-1.5 rounded-xl bg-gray-50 border border-gray-100">
+            <div class="w-9 h-9 rounded-full bg-[#EAF2EC] text-[#1E3E2B] font-bold text-xs flex items-center justify-center shrink-0">
+                @(AuthService.CurrentUser?.Initials ?? "?")
+            </div>
+            <div class="min-w-0 flex-1">
+                <div class="text-xs font-semibold text-gray-900 truncate">
+                    @(AuthService.CurrentUser?.Name ?? "Guest")
+                </div>
+                <div class="text-[11px] text-gray-400 truncate">
+                    @(AuthService.CurrentUser?.Badge ?? "Not signed in")
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private int ReservationsCount = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        DonationService.OnChange += HandleStateChanged;
+        AuthService.OnAuthStateChanged += HandleAuthChanged;
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        var res = await DonationService.GetReservationsAsync();
+        ReservationsCount = res.Count(r => r.Status == DonationStatus.Confirmed);
+        StateHasChanged();
+    }
+
+    private async void HandleStateChanged()
+    {
+        await InvokeAsync(async () =>
+        {
+            await LoadData();
+        });
+    }
+
+    private void HandleAuthChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void ShowHelpModal()
+    {
+        // Simple alert or open help
+    }
+
+    public void Dispose()
+    {
+        DonationService.OnChange -= HandleStateChanged;
+        AuthService.OnAuthStateChanged -= HandleAuthChanged;
+    }
+}

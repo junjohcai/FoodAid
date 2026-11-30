@@ -1,0 +1,69 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>sharegood | Food Donation Platform</title>
+    <base href="/" />
+    <ResourcePreloader />
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        forest: {
+                            DEFAULT: '#1E3E2B',
+                            50: '#f2f7f4',
+                            100: '#e1ede5',
+                            200: '#c5dcd0',
+                            300: '#9ec3b2',
+                            400: '#72a38e',
+                            500: '#4f8570',
+                            600: '#3c6b58',
+                            700: '#325647',
+                            800: '#264835',
+                            900: '#1E3E2B',
+                            950: '#112519',
+                        },
+                        sage: {
+                            DEFAULT: '#EAF2EC',
+                            light: '#F3F7F4',
+                            dark: '#D2E3D6',
+                        },
+                        sand: {
+                            DEFAULT: '#F8F9F6',
+                            card: '#FFFFFF',
+                            muted: '#717670',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <link rel="stylesheet" href="@Assets["FoodAid.styles.css"]" />
+    <ImportMap />
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <HeadOutlet />
+</head>
+
+<body class="bg-[#F8F9F6] text-gray-800 font-sans antialiased selection:bg-[#EAF2EC] selection:text-[#1E3E2B]">
+    <Routes @rendermode="InteractiveServer" />
+    <ReconnectModal />
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+
+</html>
