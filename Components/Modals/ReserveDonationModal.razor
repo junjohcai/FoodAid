@@ -1,0 +1,243 @@
+@inject IDonationService DonationService
+@inject IAuthService AuthService
+
+@if (IsOpen && Donation != null)
+{
+    <div class="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6">
+        <div class="relative bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-gray-100 overflow-hidden transform transition-all animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">
+            <!-- Food Header Image & Badge -->
+            <div class="relative h-64 sm:h-72 w-full shrink-0 overflow-hidden bg-gray-100">
+                <img src="@Donation.ImageUrl" alt="@Donation.Title" class="w-full h-full object-cover" />
+                <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/25"></div>
+
+                <!-- Category Badge -->
+                <span class="absolute top-5 left-5 text-sm font-semibold px-3.5 py-1.5 rounded-full shadow-sm @GetBadgeClass(Donation.Category)">
+                    @Donation.CategoryDisplayName
+                </span>
+
+                <!-- Close Button -->
+                <button type="button" @onclick="Close" aria-label="Close modal"
+                        class="absolute top-5 right-5 w-10 h-10 rounded-full bg-black/45 hover:bg-black/70 text-white flex items-center justify-center backdrop-blur-md transition-colors">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+
+                <!-- Title & Donor in Header Overlay -->
+                <div class="absolute bottom-5 left-6 right-6 text-white">
+                    <p class="text-sm sm:text-base font-medium text-white/90">@Donation.DonorName • @Donation.DistanceMiles.ToString("0.0") mi away</p>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white drop-shadow-sm mt-0.5">@Donation.Title</h2>
+                </div>
+            </div>
+
+            <!-- Modal Content Body -->
+            <div class="p-6 sm:p-8 space-y-6 overflow-y-auto flex-1">
+                <!-- Portions & Pickup banner -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 sm:p-5 bg-[#F8F9F6] border border-[#EBECE7] rounded-2xl">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-xl bg-white text-[#1E3E2B] flex items-center justify-center shadow-xs shrink-0">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                            </svg>
+                        </div>
+                        <div>
+                            <span class="text-xs text-gray-500 block font-medium">Pickup window</span>
+                            <span class="text-sm sm:text-base font-bold text-gray-900">@Donation.PickupWindow</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-xl bg-white text-[#1E3E2B] flex items-center justify-center shadow-xs shrink-0">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                <circle cx="12" cy="10" r="3"></circle>
+                            </svg>
+                        </div>
+                        <div>
+                            <span class="text-xs text-gray-500 block font-medium">Available</span>
+                            <span class="text-sm sm:text-base font-bold text-emerald-700">@Donation.PortionsAvailable portions</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Description -->
+                <div>
+                    <h4 class="text-xs sm:text-sm font-bold text-gray-900 uppercase tracking-wider mb-2">About this food</h4>
+                    <p class="text-sm sm:text-base text-gray-700 leading-relaxed">@Donation.Description</p>
+                </div>
+
+                <!-- Dietary Tags -->
+                @if (Donation.DietaryTags != null && Donation.DietaryTags.Any())
+                {
+                    <div>
+                        <h4 class="text-xs sm:text-sm font-bold text-gray-900 uppercase tracking-wider mb-2.5">Dietary & Handling</h4>
+                        <div class="flex flex-wrap gap-2">
+                            @foreach (var tag in Donation.DietaryTags)
+                            {
+                                <span class="text-sm font-medium px-3.5 py-1.5 bg-gray-100 text-gray-800 rounded-xl">
+                                    🌱 @tag
+                                </span>
+                            }
+                        </div>
+                    </div>
+                }
+
+                <!-- Allergen Info -->
+                @if (!string.IsNullOrWhiteSpace(Donation.AllergenInfo))
+                {
+                    <div class="p-4 bg-amber-50 border border-amber-200/80 rounded-2xl flex items-start gap-3 text-sm sm:text-base text-amber-900">
+                        <svg class="w-5 h-5 shrink-0 text-amber-600 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+                            <line x1="12" y1="9" x2="12" y2="13" />
+                            <line x1="12" y1="17" x2="12.01" y2="17" />
+                        </svg>
+                        <div>
+                            <strong class="font-bold">Allergen Notice:</strong> @Donation.AllergenInfo
+                        </div>
+                    </div>
+                }
+
+                <!-- Location Address -->
+                <div class="p-4 bg-gray-50 border border-gray-200/70 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm sm:text-base">
+                    <div class="flex items-center gap-2.5 text-gray-800 font-medium">
+                        <svg class="w-5 h-5 text-gray-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                            <circle cx="12" cy="10" r="3" />
+                        </svg>
+                        <span>@Donation.PickupAddress</span>
+                    </div>
+                    <span class="text-emerald-700 font-bold shrink-0">Free to collect</span>
+                </div>
+
+                <!-- Portion Counter to Reserve -->
+                <div class="p-5 bg-[#EAF2EC]/55 border border-[#CFE0D2] rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <span class="block text-sm sm:text-base font-bold text-gray-900">How many portions to reserve?</span>
+                        <span class="text-xs sm:text-sm text-gray-600">Reserved for @(AuthService.CurrentUser?.Name ?? "Guest")</span>
+                    </div>
+
+                    <div class="flex items-center gap-4">
+                        <button type="button" @onclick="DecrementPortions" disabled="@(requestedPortions <= 1)"
+                                class="w-10 h-10 rounded-xl bg-white border border-gray-300 text-gray-800 text-lg font-bold flex items-center justify-center hover:bg-gray-100 disabled:opacity-40 transition-colors shadow-2xs">
+                            -
+                        </button>
+                        <span class="font-extrabold text-xl text-gray-900 w-10 text-center">@requestedPortions</span>
+                        <button type="button" @onclick="IncrementPortions" disabled="@(requestedPortions >= Donation.PortionsAvailable)"
+                                class="w-10 h-10 rounded-xl bg-white border border-gray-300 text-gray-800 text-lg font-bold flex items-center justify-center hover:bg-gray-100 disabled:opacity-40 transition-colors shadow-2xs">
+                            +
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Optional Notes -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-800 mb-2">Pickup Notes / Estimated Arrival (Optional)</label>
+                    <input type="text" @bind="reservationNotes" placeholder="e.g. Arriving with van around 4:15 PM"
+                           class="w-full px-4 py-3 text-sm sm:text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1E3E2B]/20 focus:border-[#1E3E2B]" />
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 sm:px-8 py-5 bg-gray-50 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
+                <div>
+                    <span class="block text-xs text-gray-500 font-medium">Cost</span>
+                    <span class="text-base sm:text-lg font-extrabold text-emerald-700">100% Free Donation</span>
+                </div>
+                <div class="flex items-center justify-end gap-3">
+                    <button type="button" @onclick="Close"
+                            class="px-5 py-3 text-sm sm:text-base font-medium text-gray-700 hover:text-gray-900 rounded-xl hover:bg-gray-200 transition-colors">
+                        Cancel
+                    </button>
+                    <button type="button" @onclick="ConfirmReservation" disabled="@isSubmitting"
+                            class="px-7 py-3 text-sm sm:text-base font-semibold text-white bg-[#1E3E2B] hover:bg-[#163023] rounded-xl shadow-sm transition-all transform active:scale-95 flex items-center gap-2 disabled:opacity-50">
+                        @if (isSubmitting)
+                        {
+                            <span>Reserving...</span>
+                        }
+                        else
+                        {
+                            <span>Confirm Reservation</span>
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                        }
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public EventCallback<bool> IsOpenChanged { get; set; }
+    [Parameter] public FoodDonation? Donation { get; set; }
+    [Parameter] public EventCallback OnReserved { get; set; }
+
+    private int requestedPortions = 1;
+    private string reservationNotes = "";
+    private bool isSubmitting = false;
+    private string? _lastDonationId;
+    private bool _wasOpen;
+
+    protected override void OnParametersSet()
+    {
+        if (IsOpen && Donation != null && (!_wasOpen || _lastDonationId != Donation.Id))
+        {
+            _lastDonationId = Donation.Id;
+            requestedPortions = Math.Min(4, Donation.PortionsAvailable);
+            if (requestedPortions <= 0) requestedPortions = 1;
+            reservationNotes = "";
+        }
+        _wasOpen = IsOpen;
+    }
+
+    private void IncrementPortions()
+    {
+        if (Donation != null && requestedPortions < Donation.PortionsAvailable)
+        {
+            requestedPortions++;
+        }
+    }
+
+    private void DecrementPortions()
+    {
+        if (requestedPortions > 1)
+        {
+            requestedPortions--;
+        }
+    }
+
+    private async Task ConfirmReservation()
+    {
+        if (Donation == null) return;
+        isSubmitting = true;
+
+        try
+        {
+            await DonationService.CreateReservationAsync(Donation.Id, requestedPortions, reservationNotes);
+            await Close();
+            await OnReserved.InvokeAsync();
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    private async Task Close()
+    {
+        IsOpen = false;
+        await IsOpenChanged.InvokeAsync(false);
+    }
+
+    private string GetBadgeClass(FoodCategory category) => category switch
+    {
+        FoodCategory.Bakery => "bg-[#F5EBE1] text-[#8A572A]",
+        FoodCategory.Produce => "bg-[#E7F3EB] text-[#226338]",
+        FoodCategory.PreparedMeals => "bg-[#F7ECE6] text-[#9C4A2F]",
+        FoodCategory.Groceries => "bg-[#EBF0F5] text-[#2B5876]",
+        _ => "bg-gray-100 text-gray-800"
+    };
+}
