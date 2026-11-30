@@ -1,0 +1,508 @@
+﻿@page "/"
+@inject IDonationService DonationService
+@inject IAuthService AuthService
+@inject NavigationManager Navigation
+@implements IDisposable
+
+<div class="max-w-7xl mx-auto space-y-8 pb-12">
+    <!-- 1. Hero Header Section -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-3xl lg:text-4xl font-extrabold text-gray-900 tracking-tight">
+                Good food deserves a second chance.
+            </h1>
+            <p class="text-sm text-gray-500 mt-1 font-medium">
+                Find fresh food nearby. Share more, waste less.
+            </p>
+        </div>
+
+        <!-- Post a donation Button (Feature 1) -->
+        <button type="button" @onclick="OpenPostDonationModal"
+                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#1E3E2B] hover:bg-[#163023] text-white text-sm font-semibold shadow-xs transition-all transform active:scale-95 shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Post a donation</span>
+        </button>
+    </div>
+
+    <!-- 2. Impact Banner (as in mockup) -->
+    <div class="bg-[#EAF2EC] border border-[#D9E7DC] rounded-3xl p-6 lg:p-7 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-2xs">
+        <div class="max-w-xl">
+            <h2 class="text-lg lg:text-xl font-bold text-gray-900 tracking-tight">
+                A small pickup. A meaningful difference.
+            </h2>
+            <p class="text-xs lg:text-sm text-gray-600 mt-1 font-medium">
+                Every meal rescued brings us closer to a hunger-free community.
+            </p>
+        </div>
+
+        <!-- Metrics Counters -->
+        <div class="flex items-center gap-8 lg:gap-12 shrink-0 pt-4 md:pt-0 border-t md:border-t-0 md:border-l border-[#D2E2D6] md:pl-8">
+            <div>
+                <div class="text-3xl lg:text-4xl font-extrabold text-gray-900 tracking-tight">
+                    @DonationService.Metrics.MealsSharedThisWeek
+                </div>
+                <div class="text-xs text-gray-500 font-medium mt-0.5">
+                    meals shared this week
+                </div>
+            </div>
+            <div>
+                <div class="text-3xl lg:text-4xl font-extrabold text-gray-900 tracking-tight">
+                    @DonationService.Metrics.LocalDonorsCount
+                </div>
+                <div class="text-xs text-gray-500 font-medium mt-0.5">
+                    local donors
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Main Content: 2-Column Layout (Donation Feed + Next Pickup Widget) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <!-- Left Column: Browse Donations Feed (cols 1-8) -->
+        <div class="lg:col-span-8 space-y-6">
+            <!-- Header Row: Available near you + Count badge + Distance filter -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <h3 class="text-xl font-bold text-gray-900 tracking-tight">
+                        Available near you
+                    </h3>
+                    <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#EAF2EC] text-[#1E3E2B]">
+                        @donationsList.Count donations
+                    </span>
+                </div>
+
+                <!-- Distance filter -->
+                <div class="relative inline-block text-xs">
+                    <select @bind="selectedDistance" @bind:after="ApplyFilter"
+                            class="appearance-none bg-white border border-[#E5E9E2] text-gray-700 font-medium rounded-full px-3.5 py-1.5 pr-8 hover:bg-gray-50 focus:outline-none cursor-pointer">
+                        <option value="1">Within 1 mile</option>
+                        <option value="5">Within 5 miles</option>
+                        <option value="10">Within 10 miles</option>
+                        <option value="25">Within 25 miles</option>
+                    </select>
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-gray-400">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Category Filter Pills (Feature 2) -->
+            <div class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+                <button type="button" @onclick="() => SelectCategory(FoodCategory.All)"
+                        class="px-4 py-2 rounded-full text-xs font-medium transition-all shrink-0 @(selectedCategory == FoodCategory.All ? "bg-[#1E3E2B] text-white shadow-2xs font-semibold" : "bg-white border border-[#E5E9E2] text-gray-600 hover:bg-gray-50")">
+                    All food
+                </button>
+                <button type="button" @onclick="() => SelectCategory(FoodCategory.Bakery)"
+                        class="px-4 py-2 rounded-full text-xs font-medium transition-all shrink-0 @(selectedCategory == FoodCategory.Bakery ? "bg-[#1E3E2B] text-white shadow-2xs font-semibold" : "bg-white border border-[#E5E9E2] text-gray-600 hover:bg-gray-50")">
+                    Bakery
+                </button>
+                <button type="button" @onclick="() => SelectCategory(FoodCategory.Produce)"
+                        class="px-4 py-2 rounded-full text-xs font-medium transition-all shrink-0 @(selectedCategory == FoodCategory.Produce ? "bg-[#1E3E2B] text-white shadow-2xs font-semibold" : "bg-white border border-[#E5E9E2] text-gray-600 hover:bg-gray-50")">
+                    Produce
+                </button>
+                <button type="button" @onclick="() => SelectCategory(FoodCategory.PreparedMeals)"
+                        class="px-4 py-2 rounded-full text-xs font-medium transition-all shrink-0 @(selectedCategory == FoodCategory.PreparedMeals ? "bg-[#1E3E2B] text-white shadow-2xs font-semibold" : "bg-white border border-[#E5E9E2] text-gray-600 hover:bg-gray-50")">
+                    Prepared meals
+                </button>
+                <button type="button" @onclick="() => SelectCategory(FoodCategory.Groceries)"
+                        class="px-4 py-2 rounded-full text-xs font-medium transition-all shrink-0 @(selectedCategory == FoodCategory.Groceries ? "bg-[#1E3E2B] text-white shadow-2xs font-semibold" : "bg-white border border-[#E5E9E2] text-gray-600 hover:bg-gray-50")">
+                    Groceries
+                </button>
+            </div>
+
+            <!-- Search & Sort Row -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <!-- Search bar -->
+                <div class="relative flex-1">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                    </div>
+                    <input type="text" @bind="searchQuery" @bind:event="oninput" @bind:after="ApplyFilter"
+                           placeholder="Search food or donor..."
+                           class="w-full pl-10 pr-4 py-2.5 bg-white border border-[#E5E9E2] rounded-2xl text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#1E3E2B]/15 focus:border-[#1E3E2B] transition-colors" />
+                </div>
+
+                <!-- Sort Dropdown -->
+                <div class="relative shrink-0">
+                    <select @bind="sortBy" @bind:after="ApplyFilter"
+                            class="appearance-none bg-white border border-[#E5E9E2] text-gray-700 text-xs font-medium rounded-2xl px-4 py-2.5 pr-8 hover:bg-gray-50 focus:outline-none cursor-pointer">
+                        <option value="newest">Newest first</option>
+                        <option value="distance">Closest distance</option>
+                        <option value="portions">Most portions</option>
+                        <option value="expiring">Expiring soonest</option>
+                    </select>
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-gray-400">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Donation Cards Grid (Feature 2) -->
+            @if (isLoading)
+            {
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    @for (int i = 0; i < 3; i++)
+                    {
+                        <div class="bg-white rounded-3xl border border-[#EBECE7] p-4 animate-pulse space-y-3">
+                            <div class="h-44 bg-gray-100 rounded-2xl"></div>
+                            <div class="h-4 bg-gray-100 rounded w-1/3"></div>
+                            <div class="h-5 bg-gray-100 rounded w-3/4"></div>
+                            <div class="h-4 bg-gray-100 rounded w-1/2"></div>
+                        </div>
+                    }
+                </div>
+            }
+            else if (!donationsList.Any())
+            {
+                <div class="bg-white rounded-3xl border border-[#EBECE7] p-12 text-center space-y-3">
+                    <div class="w-12 h-12 rounded-full bg-[#EAF2EC] text-[#1E3E2B] mx-auto flex items-center justify-center">
+                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                    </div>
+                    <h4 class="text-base font-bold text-gray-900">No available food donations found</h4>
+                    <p class="text-xs text-gray-500 max-w-sm mx-auto">
+                        Try adjusting your search keywords, increasing the distance filter, or check back soon as local donors update their inventory.
+                    </p>
+                    <button type="button" @onclick="ResetFilters"
+                            class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold rounded-xl transition-colors">
+                        Clear all filters
+                    </button>
+                </div>
+            }
+            else
+            {
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    @foreach (var item in donationsList)
+                    {
+                        <div class="bg-white rounded-3xl border border-[#EBECE7] overflow-hidden flex flex-col hover:shadow-md transition-all duration-200 group">
+                            <!-- Card Image & Badge -->
+                            <div class="relative h-44 w-full bg-gray-100 overflow-hidden">
+                                <img src="@item.ImageUrl" alt="@item.Title"
+                                     class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                     loading="lazy" />
+
+                                <!-- Category Badge in top left -->
+                                <span class="absolute top-3 left-3 text-[11px] font-semibold px-2.5 py-0.5 rounded-md backdrop-blur-md shadow-2xs @GetCategoryBadgeClass(item.Category)">
+                                    @item.CategoryDisplayName
+                                </span>
+                            </div>
+
+                            <!-- Card Body -->
+                            <div class="p-5 flex-1 flex flex-col justify-between space-y-3">
+                                <div>
+                                    <span class="text-xs text-gray-400 font-medium block">
+                                        @item.DonorName
+                                    </span>
+                                    <h4 class="text-sm font-bold text-gray-900 leading-snug group-hover:text-[#1E3E2B] transition-colors mt-0.5">
+                                        @item.Title
+                                    </h4>
+
+                                    <div class="text-[12px] text-gray-500 mt-2 flex items-center gap-1.5 font-medium">
+                                        <span>@item.PortionsAvailable portions</span>
+                                        <span>•</span>
+                                        <span>@item.DistanceMiles.ToString("0.0") mi away</span>
+                                    </div>
+
+                                    <div class="text-[12px] text-gray-500 font-medium mt-0.5">
+                                        @item.PickupWindow
+                                    </div>
+                                </div>
+
+                                <!-- Card Footer: Free to collect + View button -->
+                                <div class="pt-3 border-t border-[#F2F3EF] flex items-center justify-between">
+                                    <span class="text-xs text-gray-400 font-medium">
+                                        Free to collect
+                                    </span>
+
+                                    <!-- View / Reserve Button (Feature 3) -->
+                                    <button type="button" @onclick="() => OpenReserveModal(item)"
+                                            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#F4F7F4] hover:bg-[#EAF2EC] text-[#1E3E2B] text-xs font-semibold transition-colors">
+                                        <span>View</span>
+                                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                                            <polyline points="12 5 19 12 12 19"></polyline>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <!-- Right Column: "Your next pickup" Widget (cols 9-12) (Feature 4) -->
+        <div class="lg:col-span-4 space-y-6">
+            <div class="bg-white rounded-3xl border border-[#EBECE7] p-6 shadow-2xs">
+                <!-- Header: Title + Confirmed Badge -->
+                <div class="flex items-center justify-between">
+                    <h3 class="text-base font-bold text-gray-900">Your next pickup</h3>
+                    @if (nextPickup != null)
+                    {
+                        <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EBF4ED] text-[#24613B]">
+                            @nextPickup.Status
+                        </span>
+                    }
+                </div>
+
+                @if (nextPickup != null)
+                {
+                    <div class="mt-4 space-y-4">
+                        <div>
+                            <h4 class="text-base font-bold text-gray-900 leading-snug">
+                                @nextPickup.DonationTitle
+                            </h4>
+                            <p class="text-xs text-gray-400 font-medium mt-0.5">
+                                @nextPickup.DonorName
+                            </p>
+                        </div>
+
+                        <!-- Highlighted Schedule Banner (as in mockup) -->
+                        <div class="p-4 bg-[#F5F8F5] border border-[#E2EBE4] rounded-2xl">
+                            <span class="text-[10px] font-bold text-gray-400 tracking-wider uppercase block mb-1">
+                                Today, Jun 18
+                            </span>
+                            <span class="text-xl font-extrabold text-gray-900 tracking-tight">
+                                4:00 – 5:00 PM
+                            </span>
+                        </div>
+
+                        <!-- Location & Reserved For Details -->
+                        <div class="space-y-2 text-xs">
+                            <div>
+                                <span class="text-gray-400 font-medium block">Pickup location</span>
+                                <span class="text-gray-800 font-semibold">@nextPickup.PickupAddress</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-400 font-medium">Reserved for @nextPickup.RecipientName</span>
+                            </div>
+                        </div>
+
+                        <!-- View Pickup Details Action Button -->
+                        <button type="button" @onclick="OpenPickupDetailsModal"
+                                class="w-full py-3 px-4 rounded-xl bg-[#1E3E2B] hover:bg-[#163023] text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition-all transform active:scale-95">
+                            <span>View pickup details</span>
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                                <polyline points="12 5 19 12 12 19"></polyline>
+                            </svg>
+                        </button>
+
+                        <a href="javascript:void(0)" @onclick="OpenPickupDetailsModal"
+                           class="text-center text-[11px] text-gray-400 hover:text-gray-600 block transition-colors">
+                            Need to make a change? Contact donor
+                        </a>
+                    </div>
+                }
+                else
+                {
+                    <div class="py-8 text-center text-xs text-gray-400">
+                        No upcoming pickups scheduled. Reserve a donation above to get started!
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Bottom Section: "Your recent activity" (Feature 5) -->
+    <div class="space-y-4 pt-4">
+        <div class="flex items-center justify-between">
+            <h3 class="text-xl font-bold text-gray-900 tracking-tight">Your recent activity</h3>
+            <NavLink href="history"
+                     class="text-xs font-semibold text-gray-600 hover:text-gray-900 flex items-center gap-1 transition-colors">
+                <span>View history & reports</span>
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+            </NavLink>
+        </div>
+
+        <!-- Activity Table (matching mockup) -->
+        <div class="bg-white rounded-3xl border border-[#EBECE7] overflow-hidden shadow-2xs">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="border-b border-[#EBECE7] bg-gray-50/50 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
+                            <th class="py-3.5 px-6">Donation</th>
+                            <th class="py-3.5 px-6">Type</th>
+                            <th class="py-3.5 px-6">Date</th>
+                            <th class="py-3.5 px-6">Quantity</th>
+                            <th class="py-3.5 px-6 text-right">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[#F2F3EF] text-gray-700">
+                        @foreach (var activity in recentActivities)
+                        {
+                            <tr class="hover:bg-gray-50/60 transition-colors">
+                                <td class="py-4 px-6 font-semibold text-gray-900">
+                                    @activity.DonationTitle
+                                </td>
+                                <td class="py-4 px-6 text-gray-500">
+                                    @activity.Type
+                                </td>
+                                <td class="py-4 px-6 text-gray-500">
+                                    @activity.DateFormatted
+                                </td>
+                                <td class="py-4 px-6 text-gray-700 font-medium">
+                                    @activity.QuantityFormatted
+                                </td>
+                                <td class="py-4 px-6 text-right">
+                                    <span class="inline-block px-2.5 py-1 rounded-full text-[11px] font-semibold @GetStatusPillClass(activity.Status)">
+                                        @activity.Status
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modals -->
+<PostDonationModal @bind-IsOpen="isPostModalOpen" OnDonationPosted="HandleDataChanged" />
+<ReserveDonationModal @bind-IsOpen="isReserveModalOpen" Donation="selectedDonationForReserve" OnReserved="HandleDataChanged" />
+<PickupDetailsModal @bind-IsOpen="isPickupDetailsOpen" Reservation="nextPickup" OnStatusUpdated="HandleDataChanged" />
+
+@code {
+    private List<FoodDonation> donationsList = new();
+    private Reservation? nextPickup;
+    private List<ActivityItem> recentActivities = new();
+
+    private FoodCategory selectedCategory = FoodCategory.All;
+    private double selectedDistance = 5.0;
+    private string searchQuery = "";
+    private string sortBy = "newest";
+    private bool isLoading = true;
+
+    // Modals
+    private bool isPostModalOpen = false;
+    private bool isReserveModalOpen = false;
+    private bool isPickupDetailsOpen = false;
+    private FoodDonation? selectedDonationForReserve;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthService.IsAuthenticated)
+        {
+            Navigation.NavigateTo("/login", forceLoad: false);
+            return;
+        }
+        DonationService.OnChange += HandleStateChanged;
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        isLoading = true;
+        try
+        {
+            donationsList = await DonationService.GetDonationsAsync(
+                category: selectedCategory,
+                searchQuery: searchQuery,
+                maxDistanceMiles: selectedDistance,
+                sortBy: sortBy);
+
+            nextPickup = await DonationService.GetNextUpcomingPickupAsync();
+            recentActivities = await DonationService.GetRecentActivitiesAsync();
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task ApplyFilter()
+    {
+        donationsList = await DonationService.GetDonationsAsync(
+            category: selectedCategory,
+            searchQuery: searchQuery,
+            maxDistanceMiles: selectedDistance,
+            sortBy: sortBy);
+        StateHasChanged();
+    }
+
+    private async Task SelectCategory(FoodCategory category)
+    {
+        selectedCategory = category;
+        await ApplyFilter();
+    }
+
+    private async Task ResetFilters()
+    {
+        selectedCategory = FoodCategory.All;
+        selectedDistance = 5.0;
+        searchQuery = "";
+        sortBy = "newest";
+        await ApplyFilter();
+    }
+
+    private void OpenPostDonationModal() => isPostModalOpen = true;
+
+    private void OpenReserveModal(FoodDonation donation)
+    {
+        selectedDonationForReserve = donation;
+        isReserveModalOpen = true;
+    }
+
+    private void OpenPickupDetailsModal()
+    {
+        if (nextPickup != null)
+        {
+            isPickupDetailsOpen = true;
+        }
+    }
+
+    private async void HandleStateChanged()
+    {
+        await InvokeAsync(async () =>
+        {
+            await LoadData();
+            StateHasChanged();
+        });
+    }
+
+    private async Task HandleDataChanged()
+    {
+        await LoadData();
+        StateHasChanged();
+    }
+
+    private string GetCategoryBadgeClass(FoodCategory category) => category switch
+    {
+        FoodCategory.Bakery => "bg-[#F5EBE1] text-[#8A572A]",
+        FoodCategory.Produce => "bg-[#E7F3EB] text-[#226338]",
+        FoodCategory.PreparedMeals => "bg-[#F7ECE6] text-[#9C4A2F]",
+        FoodCategory.Groceries => "bg-[#EBF0F5] text-[#2B5876]",
+        _ => "bg-gray-100 text-gray-800"
+    };
+
+    private string GetStatusPillClass(string status) => status switch
+    {
+        "Confirmed" => "bg-[#FEF3E2] text-[#B45309]",
+        "Collected" => "bg-[#EAF2EC] text-[#1E3E2B]",
+        "Completed" => "bg-[#EAF2EC] text-[#1E3E2B]",
+        "Available" => "bg-blue-50 text-blue-700",
+        _ => "bg-gray-100 text-gray-700"
+    };
+
+    public void Dispose()
+    {
+        DonationService.OnChange -= HandleStateChanged;
+    }
+}
