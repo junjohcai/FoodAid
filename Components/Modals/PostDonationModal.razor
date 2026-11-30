@@ -1,0 +1,388 @@
+@inject IDonationService DonationService
+@inject IAuthService AuthService
+@inject IWebHostEnvironment Env
+
+@if (IsOpen)
+{
+    <div class="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6">
+        <div class="relative bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-gray-100 overflow-hidden transform transition-all animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">
+            <!-- Modal Header -->
+            <div class="px-6 sm:px-8 py-5 sm:py-6 border-b border-gray-100 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-xl bg-[#EAF2EC] text-[#1E3E2B] flex items-center justify-center font-bold shrink-0">
+                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-xl sm:text-2xl font-bold text-gray-900">Post a Food Donation</h3>
+                        <p class="text-sm text-gray-500 mt-0.5">Connect surplus food with local community members</p>
+                    </div>
+                </div>
+                <button type="button" @onclick="Close" aria-label="Close modal"
+                        class="w-10 h-10 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center transition-colors">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Modal Form Body -->
+            <EditForm Model="donationModel" OnValidSubmit="HandleSubmit" class="p-6 sm:p-8 space-y-5 overflow-y-auto flex-1">
+                <DataAnnotationsValidator />
+
+                <!-- Food Title -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-800 mb-1.5">Food Title / Item Name *</label>
+                    <InputText @bind-Value="donationModel.Title"
+                               placeholder="e.g. Artisan sourdough & assorted pastries"
+                               class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#1E3E2B]/20 focus:border-[#1E3E2B]" />
+                    <ValidationMessage For="@(() => donationModel.Title)" class="text-xs sm:text-sm text-red-500 mt-1" />
+                </div>
+
+                <!-- Donor Name & Category -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-800 mb-1.5">Donor / Business Name *</label>
+                        <InputText @bind-Value="donationModel.DonorName"
+                                   placeholder="e.g. The Mill Bakery"
+                                   class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#1E3E2B]/20 focus:border-[#1E3E2B]" />
+                        <ValidationMessage For="@(() => donationModel.DonorName)" class="text-xs sm:text-sm text-red-500 mt-1" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-800 mb-1.5">Food Category</label>
+                        <select @bind="donationModel.Category"
+                                class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#1E3E2B]/20 focus:border-[#1E3E2B]">
+                            <option value="@FoodCategory.Bakery">Bakery</option>
+                            <option value="@FoodCategory.Produce">Produce</option>
+                            <option value="@FoodCategory.PreparedMeals">Prepared meals</option>
+                            <option value="@FoodCategory.Groceries">Groceries</option>
+                            <option value="@FoodCategory.Dairy">Dairy</option>
+                            <option value="@FoodCategory.Beverages">Beverages</option>
+                            <option value="@FoodCategory.Other">Other</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Portions & Pickup Window -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-800 mb-1.5">Available Portions / Meals *</label>
+                        <InputNumber @bind-Value="donationModel.PortionsTotal"
+                                     class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#1E3E2B]/20 focus:border-[#1E3E2B]" />
+                        <ValidationMessage For="@(() => donationModel.PortionsTotal)" class="text-xs sm:text-sm text-red-500 mt-1" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-800 mb-1.5">Pickup Time Window *</label>
+                        <InputText @bind-Value="donationModel.PickupWindow"
+                                   placeholder="e.g. Pickup Today, 4–6 PM"
+                                   class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#1E3E2B]/20 focus:border-[#1E3E2B]" />
+                        <ValidationMessage For="@(() => donationModel.PickupWindow)" class="text-xs sm:text-sm text-red-500 mt-1" />
+                    </div>
+                </div>
+
+                <!-- Pickup Address -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-800 mb-1.5">Pickup Location Address *</label>
+                    <InputText @bind-Value="donationModel.PickupAddress"
+                               placeholder="e.g. 736 Divisadero St, San Francisco, CA"
+                               class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#1E3E2B]/20 focus:border-[#1E3E2B]" />
+                    <ValidationMessage For="@(() => donationModel.PickupAddress)" class="text-xs sm:text-sm text-red-500 mt-1" />
+                </div>
+
+                <!-- Food Picture Choice: Preset vs Upload -->
+                <div class="space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <label class="block text-sm font-semibold text-gray-800">Food Picture</label>
+
+                        <!-- Segmented Toggle: Use Preset vs Upload Picture -->
+                        <div class="inline-flex p-1 bg-gray-100 rounded-xl border border-gray-200/70 self-start sm:self-auto">
+                            <button type="button" @onclick='() => SwitchImageMode("preset")'
+                                    class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all @(imageSourceMode == "preset" ? "bg-white text-[#1E3E2B] shadow-xs" : "text-gray-600 hover:text-gray-900")">
+                                🎨 Use Preset
+                            </button>
+                            <button type="button" @onclick='() => SwitchImageMode("upload")'
+                                    class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all @(imageSourceMode == "upload" ? "bg-white text-[#1E3E2B] shadow-xs" : "text-gray-600 hover:text-gray-900")">
+                                📷 Upload Picture
+                            </button>
+                        </div>
+                    </div>
+
+                    @if (imageSourceMode == "preset")
+                    {
+                        <!-- Preset Selection Grid -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                            <button type="button" @onclick='() => SetImagePreset("bakery")'
+                                    class="p-3 border rounded-xl text-sm text-center hover:border-[#1E3E2B] transition-colors @(selectedPreset == "bakery" ? "border-[#1E3E2B] bg-[#EAF2EC]/50 text-[#1E3E2B] font-semibold" : "border-gray-200 text-gray-700")">
+                                🥖 Bakery
+                            </button>
+                            <button type="button" @onclick='() => SetImagePreset("produce")'
+                                    class="p-3 border rounded-xl text-sm text-center hover:border-[#1E3E2B] transition-colors @(selectedPreset == "produce" ? "border-[#1E3E2B] bg-[#EAF2EC]/50 text-[#1E3E2B] font-semibold" : "border-gray-200 text-gray-700")">
+                                🥕 Produce
+                            </button>
+                            <button type="button" @onclick='() => SetImagePreset("meals")'
+                                    class="p-3 border rounded-xl text-sm text-center hover:border-[#1E3E2B] transition-colors @(selectedPreset == "meals" ? "border-[#1E3E2B] bg-[#EAF2EC]/50 text-[#1E3E2B] font-semibold" : "border-gray-200 text-gray-700")">
+                                🍲 Warm Meals
+                            </button>
+                            <button type="button" @onclick='() => SetImagePreset("groceries")'
+                                    class="p-3 border rounded-xl text-sm text-center hover:border-[#1E3E2B] transition-colors @(selectedPreset == "groceries" ? "border-[#1E3E2B] bg-[#EAF2EC]/50 text-[#1E3E2B] font-semibold" : "border-gray-200 text-gray-700")">
+                                🥫 Groceries
+                            </button>
+                        </div>
+
+                        <!-- Preset Thumbnail Preview -->
+                        <div class="flex items-center gap-4 p-3 bg-[#F8F9F6] border border-[#EBECE7] rounded-2xl">
+                            <img src="@donationModel.ImageUrl" alt="Preset preview"
+                                 class="w-20 h-16 rounded-xl object-cover shrink-0 bg-gray-200" />
+                            <div class="min-w-0">
+                                <span class="text-xs font-semibold text-[#1E3E2B] bg-[#EAF2EC] px-2.5 py-0.5 rounded-full">
+                                    Preset Selected
+                                </span>
+                                <p class="text-sm font-medium text-gray-700 mt-1 truncate">
+                                    @GetPresetLabel(selectedPreset) photo will be displayed on your donation card.
+                                </p>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <!-- Upload Picture Area -->
+                        @if (string.IsNullOrWhiteSpace(uploadedImageUrl))
+                        {
+                            <label class="flex flex-col items-center justify-center w-full p-6 border-2 border-dashed border-gray-300 hover:border-[#1E3E2B] rounded-2xl bg-gray-50 hover:bg-[#EAF2EC]/20 cursor-pointer transition-colors">
+                                <div class="w-12 h-12 rounded-2xl bg-[#EAF2EC] text-[#1E3E2B] flex items-center justify-center mb-3">
+                                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                        <polyline points="17 8 12 3 7 8" />
+                                        <line x1="12" y1="3" x2="12" y2="15" />
+                                    </svg>
+                                </div>
+                                <span class="text-sm font-semibold text-gray-800">
+                                    @(isUploading ? "Uploading picture..." : "Click to choose a picture from your device")
+                                </span>
+                                <span class="text-xs text-gray-500 mt-1">
+                                    Supports JPG, PNG, WebP, or GIF (max 5 MB)
+                                </span>
+                                <InputFile OnChange="HandleFileSelected" accept=".jpg,.jpeg,.png,.webp,.gif" class="hidden" />
+                            </label>
+                        }
+                        else
+                        {
+                            <div class="flex items-center justify-between gap-4 p-3.5 bg-[#F8F9F6] border border-[#CFE0D2] rounded-2xl">
+                                <div class="flex items-center gap-4 min-w-0">
+                                    <img src="@uploadedImageUrl" alt="Uploaded preview"
+                                         class="w-24 h-20 rounded-xl object-cover shrink-0 bg-gray-200 border border-gray-200" />
+                                    <div class="min-w-0">
+                                        <span class="text-xs font-semibold text-[#1E3E2B] bg-[#EAF2EC] px-2.5 py-0.5 rounded-full">
+                                            Uploaded ✓
+                                        </span>
+                                        <p class="text-sm font-semibold text-gray-800 mt-1 truncate">@uploadedFileName</p>
+                                        <p class="text-xs text-gray-500">Ready to publish with your donation</p>
+                                    </div>
+                                </div>
+                                <button type="button" @onclick="ClearUploadedImage"
+                                        class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-red-600 hover:bg-red-50 border border-red-200 transition-colors shrink-0">
+                                    Remove
+                                </button>
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(uploadError))
+                        {
+                            <p class="text-xs sm:text-sm text-red-600 font-medium">@uploadError</p>
+                        }
+
+                        <!-- Optional URL fallback -->
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 mb-1">Or paste an image URL instead (optional)</label>
+                            <InputText @bind-Value="donationModel.ImageUrl"
+                                       placeholder="https://example.com/my-food-photo.jpg"
+                                       class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1E3E2B]/20" />
+                        </div>
+                    }
+                </div>
+
+                <!-- Description & Storage Notes -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-800 mb-1.5">Description & Pickup Instructions</label>
+                    <InputTextArea @bind-Value="donationModel.Description"
+                                   rows="3"
+                                   placeholder="Describe what's in the batch, packaging details, or special pickup notes (e.g. bring containers)..."
+                                   class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#1E3E2B]/20 focus:border-[#1E3E2B]" />
+                </div>
+
+                <!-- Allergen Info -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-800 mb-1.5">Allergen Notice (Optional)</label>
+                    <InputText @bind-Value="donationModel.AllergenInfo"
+                               placeholder="e.g. Contains wheat/gluten. Dairy-free."
+                               class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#1E3E2B]/20" />
+                </div>
+
+                <!-- Modal Actions -->
+                <div class="pt-5 border-t border-gray-100 flex items-center justify-end gap-3">
+                    <button type="button" @onclick="Close"
+                            class="px-5 py-3 text-sm sm:text-base font-medium text-gray-700 hover:text-gray-900 rounded-xl hover:bg-gray-100 transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" disabled="@isUploading"
+                            class="px-7 py-3 text-sm sm:text-base font-semibold text-white bg-[#1E3E2B] hover:bg-[#163023] rounded-xl shadow-sm transition-all transform active:scale-95 flex items-center gap-2 disabled:opacity-50">
+                        <span>Publish Donation</span>
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                    </button>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public EventCallback<bool> IsOpenChanged { get; set; }
+    [Parameter] public EventCallback OnDonationPosted { get; set; }
+
+    private const long MaxFileSizeBytes = 5 * 1024 * 1024;
+    private static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
+
+    private FoodDonation donationModel = new();
+    private string selectedPreset = "bakery";
+    private string imageSourceMode = "preset"; // "preset" or "upload"
+    private string uploadedImageUrl = "";
+    private string uploadedFileName = "";
+    private string uploadError = "";
+    private bool isUploading = false;
+    private bool _wasOpen;
+
+    protected override void OnParametersSet()
+    {
+        if (IsOpen && !_wasOpen)
+        {
+            donationModel = new FoodDonation
+            {
+                DonorName = AuthService.CurrentUser?.Name ?? "The Mill Bakery",
+                PickupAddress = "736 Divisadero St, San Francisco, CA",
+                PickupWindow = "Pickup Today, 4–6 PM",
+                PortionsTotal = 8,
+                PortionsAvailable = 8,
+                Category = FoodCategory.Bakery,
+                ImageUrl = GetPresetUrl("bakery")
+            };
+            selectedPreset = "bakery";
+            imageSourceMode = "preset";
+            uploadedImageUrl = "";
+            uploadedFileName = "";
+            uploadError = "";
+        }
+        _wasOpen = IsOpen;
+    }
+
+    private void SwitchImageMode(string mode)
+    {
+        imageSourceMode = mode;
+        uploadError = "";
+
+        if (mode == "preset")
+        {
+            donationModel.ImageUrl = GetPresetUrl(selectedPreset);
+        }
+        else
+        {
+            donationModel.ImageUrl = !string.IsNullOrWhiteSpace(uploadedImageUrl) ? uploadedImageUrl : "";
+        }
+    }
+
+    private void SetImagePreset(string preset)
+    {
+        selectedPreset = preset;
+        donationModel.ImageUrl = GetPresetUrl(preset);
+    }
+
+    private async Task HandleFileSelected(InputFileChangeEventArgs e)
+    {
+        uploadError = "";
+        var file = e.File;
+        if (file == null) return;
+
+        var ext = Path.GetExtension(file.Name).ToLowerInvariant();
+        if (!AllowedExtensions.Contains(ext))
+        {
+            uploadError = "Unsupported image format. Please choose a JPG, PNG, WebP, or GIF file.";
+            return;
+        }
+
+        if (file.Size > MaxFileSizeBytes)
+        {
+            uploadError = "File is too large. Please upload an image smaller than 5 MB.";
+            return;
+        }
+
+        isUploading = true;
+        try
+        {
+            var uploadsDir = Path.Combine(Env.WebRootPath, "uploads");
+            Directory.CreateDirectory(uploadsDir);
+
+            var uniqueName = $"food-{Guid.NewGuid():N}{ext}";
+            var fullPath = Path.Combine(uploadsDir, uniqueName);
+
+            await using var stream = file.OpenReadStream(MaxFileSizeBytes);
+            await using var fs = new FileStream(fullPath, FileMode.Create);
+            await stream.CopyToAsync(fs);
+
+            uploadedImageUrl = $"/uploads/{uniqueName}";
+            uploadedFileName = file.Name;
+            donationModel.ImageUrl = uploadedImageUrl;
+        }
+        catch (Exception ex)
+        {
+            uploadError = $"Upload failed: {ex.Message}";
+        }
+        finally
+        {
+            isUploading = false;
+        }
+    }
+
+    private void ClearUploadedImage()
+    {
+        uploadedImageUrl = "";
+        uploadedFileName = "";
+        uploadError = "";
+        donationModel.ImageUrl = "";
+    }
+
+    private static string GetPresetUrl(string preset) => preset switch
+    {
+        "bakery" => "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=80",
+        "produce" => "https://images.unsplash.com/photo-1610348725531-843dff563e2c?auto=format&fit=crop&w=800&q=80",
+        "meals" => "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80",
+        "groceries" => "https://images.unsplash.com/photo-1588964895597-cfccd6e2dbf9?auto=format&fit=crop&w=800&q=80",
+        _ => "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=80"
+    };
+
+    private static string GetPresetLabel(string preset) => preset switch
+    {
+        "bakery" => "Bakery",
+        "produce" => "Produce",
+        "meals" => "Warm Meals",
+        "groceries" => "Groceries",
+        _ => "Food"
+    };
+
+    private async Task HandleSubmit()
+    {
+        await DonationService.CreateDonationAsync(donationModel);
+        await Close();
+        await OnDonationPosted.InvokeAsync();
+    }
+
+    private async Task Close()
+    {
+        IsOpen = false;
+        await IsOpenChanged.InvokeAsync(false);
+    }
+}

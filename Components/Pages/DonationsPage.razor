@@ -1,0 +1,127 @@
+@page "/donations"
+@inject IDonationService DonationService
+@inject IAuthService AuthService
+@inject NavigationManager Navigation
+@implements IDisposable
+
+<div class="max-w-6xl mx-auto space-y-6 pb-12">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl lg:text-3xl font-extrabold text-gray-900 tracking-tight">
+                My Food Donations
+            </h1>
+            <p class="text-xs lg:text-sm text-gray-500 mt-1">
+                Post surplus food, track pickups, and manage donor listings in your community.
+            </p>
+        </div>
+        <button type="button" @onclick="() => isPostModalOpen = true"
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1E3E2B] text-white text-xs font-semibold hover:bg-[#163023] shadow-xs transition-colors shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>+ Post a donation</span>
+        </button>
+    </div>
+
+    <!-- Quick Stats Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="p-5 bg-white border border-[#EBECE7] rounded-3xl shadow-2xs">
+            <span class="text-xs text-gray-400 font-medium">Total Active Listings</span>
+            <div class="text-2xl font-bold text-gray-900 mt-1">@myDonations.Count(d => d.PortionsAvailable > 0)</div>
+        </div>
+        <div class="p-5 bg-white border border-[#EBECE7] rounded-3xl shadow-2xs">
+            <span class="text-xs text-gray-400 font-medium">Portions Shared</span>
+            <div class="text-2xl font-bold text-emerald-700 mt-1">@myDonations.Sum(d => d.PortionsTotal - d.PortionsAvailable)</div>
+        </div>
+        <div class="p-5 bg-white border border-[#EBECE7] rounded-3xl shadow-2xs">
+            <span class="text-xs text-gray-400 font-medium">Community Waste Avoided</span>
+            <div class="text-2xl font-bold text-[#1E3E2B] mt-1">@((myDonations.Sum(d => d.PortionsTotal) * 0.5).ToString("0.0")) kg</div>
+        </div>
+    </div>
+
+    <!-- Donations List -->
+    <div class="space-y-4">
+        <h3 class="text-lg font-bold text-gray-900">Active & Past Food Posts</h3>
+        @if (!myDonations.Any())
+        {
+            <div class="bg-white rounded-3xl border border-[#EBECE7] p-12 text-center space-y-3">
+                <p class="text-xs text-gray-500">You haven't posted any donations yet. Click '+ Post a donation' above to share your first meal!</p>
+            </div>
+        }
+        else
+        {
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                @foreach (var donation in myDonations)
+                {
+                    <div class="bg-white rounded-3xl border border-[#EBECE7] overflow-hidden flex flex-col justify-between p-5 space-y-4 shadow-2xs">
+                        <div class="space-y-3">
+                            <div class="relative h-36 rounded-2xl overflow-hidden bg-gray-100">
+                                <img src="@donation.ImageUrl" alt="@donation.Title" class="w-full h-full object-cover" />
+                                <span class="absolute top-2 left-2 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/90 text-gray-800 backdrop-blur-xs">
+                                    @donation.CategoryDisplayName
+                                </span>
+                            </div>
+
+                            <div>
+                                <h4 class="text-sm font-bold text-gray-900">@donation.Title</h4>
+                                <div class="text-xs text-gray-500 mt-1 flex items-center justify-between">
+                                    <span>@donation.PortionsAvailable / @donation.PortionsTotal portions left</span>
+                                    <span class="font-semibold text-emerald-700">@donation.Status</span>
+                                </div>
+                            </div>
+
+                            <div class="text-xs text-gray-500 bg-gray-50 p-2.5 rounded-xl space-y-1">
+                                <div>🕒 @donation.PickupWindow</div>
+                                <div class="truncate">📍 @donation.PickupAddress</div>
+                            </div>
+                        </div>
+
+                        <div class="pt-3 border-t border-gray-100 flex items-center justify-between text-xs">
+                            <span class="text-gray-400">Listed @donation.CreatedAt.ToString("MMM dd")</span>
+                            <span class="font-semibold text-[#1E3E2B]">Free for community</span>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<PostDonationModal @bind-IsOpen="isPostModalOpen" OnDonationPosted="LoadData" />
+
+@code {
+    private List<FoodDonation> myDonations = new();
+    private bool isPostModalOpen = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthService.IsAuthenticated)
+        {
+            Navigation.NavigateTo("/login", forceLoad: false);
+            return;
+        }
+        DonationService.OnChange += HandleStateChanged;
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        myDonations = await DonationService.GetDonationsAsync(maxDistanceMiles: 100);
+        StateHasChanged();
+    }
+
+    private async void HandleStateChanged()
+    {
+        await InvokeAsync(async () =>
+        {
+            await LoadData();
+        });
+    }
+
+    public void Dispose()
+    {
+        DonationService.OnChange -= HandleStateChanged;
+    }
+}
