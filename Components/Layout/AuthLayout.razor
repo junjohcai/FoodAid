@@ -1,5 +1,13 @@
 @inherits LayoutComponentBase
 
-<div class="min-h-screen bg-gradient-to-br from-[#1E3E2B] via-[#2a5440] to-[#152b1e] flex items-center justify-center p-4">
-    @Body
+<div class="relative min-h-screen bg-[#F8F9F6] text-gray-800 overflow-x-hidden flex flex-col">
+    <!-- Subtle organic background accents -->
+    <div class="pointer-events-none fixed inset-0 overflow-hidden">
+        <div class="absolute -top-40 -right-40 w-[34rem] h-[34rem] rounded-full bg-[#EAF2EC] opacity-80 blur-3xl"></div>
+        <div class="absolute -bottom-40 -left-40 w-[30rem] h-[30rem] rounded-full bg-[#DCE8DE] opacity-60 blur-3xl"></div>
+    </div>
+
+    <div class="relative z-10 flex-1 flex flex-col">
+        @Body
+    </div>
 </div>

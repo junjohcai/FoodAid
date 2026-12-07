@@ -15,7 +15,7 @@
                 </svg>
             </div>
             <div>
-                <span class="text-xl font-bold tracking-tight text-gray-900 leading-none">sharegood</span>
+                <span class="text-xl font-bold tracking-tight text-gray-900 leading-none">foodaid</span>
                 <p class="text-[11px] text-gray-400 mt-1 font-normal tracking-tight">A little shared. A lot changed.</p>
             </div>
         </NavLink>
@@ -152,8 +152,16 @@
 
     private async Task LoadData()
     {
-        var res = await DonationService.GetReservationsAsync();
-        ReservationsCount = res.Count(r => r.Status == DonationStatus.Confirmed);
+        var userId = AuthService.CurrentUser?.Id;
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            ReservationsCount = 0;
+        }
+        else
+        {
+            var res = await DonationService.GetReservationsAsync(userId, AuthService.CurrentUser?.AccessToken);
+            ReservationsCount = res.Count(r => r.Status == DonationStatus.Confirmed || r.Status == DonationStatus.ReadyForPickup);
+        }
         StateHasChanged();
     }
 
@@ -165,9 +173,12 @@
         });
     }
 
-    private void HandleAuthChanged()
+    private async void HandleAuthChanged()
     {
-        InvokeAsync(StateHasChanged);
+        await InvokeAsync(async () =>
+        {
+            await LoadData();
+        });
     }
 
     private void ShowHelpModal()
