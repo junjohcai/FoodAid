@@ -63,6 +63,19 @@
 <body class="bg-[#F8F9F6] text-gray-800 font-sans antialiased selection:bg-[#EAF2EC] selection:text-[#1E3E2B]">
     <Routes @rendermode="InteractiveServer" />
     <ReconnectModal />
+    <script>
+        window.foodaidDownloadCsv = (fileName, csvContent) => {
+            const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        };
+    </script>
     <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>
 

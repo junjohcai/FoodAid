@@ -23,7 +23,7 @@ else
 <div class="flex h-screen bg-[#F8F9F6] overflow-hidden text-gray-800">
     <!-- Desktop Sidebar -->
     <aside class="hidden md:flex h-full">
-        <NavMenu />
+        <NavMenu OnOpenHelp="OpenHelpModal" />
     </aside>
 
     <!-- Mobile Drawer Overlay -->
@@ -31,7 +31,7 @@ else
     {
         <div class="fixed inset-0 z-40 bg-black/40 backdrop-blur-xs md:hidden" @onclick="ToggleMobileMenu"></div>
         <aside class="fixed inset-y-0 left-0 z-50 w-72 bg-white md:hidden shadow-2xl transition-transform">
-            <NavMenu />
+            <NavMenu OnOpenHelp="OpenHelpModal" />
         </aside>
     }
 
@@ -136,6 +136,8 @@ else
         </main>
     </div>
 </div>
+
+<HelpSupportModal @bind-IsOpen="isHelpModalOpen" />
 }
 
 <div id="blazor-error-ui" data-nosnippet>
@@ -148,6 +150,7 @@ else
     private bool mobileMenuOpen = false;
     private bool notificationsOpen = false;
     private bool userMenuOpen = false;
+    private bool isHelpModalOpen = false;
 
     protected override void OnInitialized()
     {
@@ -175,6 +178,12 @@ else
     }
 
     private void ToggleMobileMenu() => mobileMenuOpen = !mobileMenuOpen;
+
+    private void OpenHelpModal()
+    {
+        mobileMenuOpen = false;
+        isHelpModalOpen = true;
+    }
 
     private void ToggleNotifications()
     {

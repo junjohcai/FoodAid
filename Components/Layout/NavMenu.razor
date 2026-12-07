@@ -113,15 +113,15 @@
     <!-- Sidebar Bottom / User Profile -->
     <div class="p-4 border-t border-[#EBECE7] space-y-3">
         <!-- Help & Support link -->
-        <a href="javascript:void(0)" @onclick="ShowHelpModal"
-           class="flex items-center gap-3 px-3 py-2 text-xs font-medium text-gray-500 hover:text-gray-900 rounded-lg hover:bg-gray-50 transition-colors">
+        <button type="button" @onclick="OpenHelpModal"
+                class="w-full flex items-center gap-3 px-3 py-2 text-xs font-medium text-gray-500 hover:text-gray-900 rounded-lg hover:bg-gray-50 transition-colors text-left">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="12" cy="12" r="10" />
                 <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
                 <path d="M12 17h.01" />
             </svg>
-            <span>Help & support</span>
-        </a>
+            <span>Help &amp; support</span>
+        </button>
 
         <!-- Profile Bar -->
         <div class="flex items-center gap-3 px-2 py-1.5 rounded-xl bg-gray-50 border border-gray-100">
@@ -141,6 +141,8 @@
 </div>
 
 @code {
+    [Parameter] public EventCallback OnOpenHelp { get; set; }
+
     private int ReservationsCount = 0;
 
     protected override async Task OnInitializedAsync()
@@ -181,9 +183,9 @@
         });
     }
 
-    private void ShowHelpModal()
+    private async Task OpenHelpModal()
     {
-        // Simple alert or open help
+        await OnOpenHelp.InvokeAsync();
     }
 
     public void Dispose()

@@ -1,0 +1,105 @@
+@if (IsOpen)
+{
+    <div class="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6">
+        <div class="relative bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-gray-100 overflow-hidden transform transition-all animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">
+            <!-- Header -->
+            <div class="px-6 sm:px-8 py-5 border-b border-gray-100 flex items-center justify-between gap-4 shrink-0">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-xl bg-[#EAF2EC] text-[#1E3E2B] flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <circle cx="12" cy="12" r="10" />
+                            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                            <path d="M12 17h.01" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold text-gray-900">Help &amp; Support</h3>
+                        <p class="text-xs sm:text-sm text-gray-500 mt-0.5">Quick guide for donating, reserving, and verifying pickups</p>
+                    </div>
+                </div>
+                <button type="button" @onclick="Close" aria-label="Close modal"
+                        class="w-10 h-10 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center transition-colors">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Body -->
+            <div class="p-6 sm:p-8 space-y-6 overflow-y-auto flex-1 text-xs sm:text-sm">
+                <!-- How It Works -->
+                <div class="space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-gray-400">How foodaid Works</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="p-4 rounded-2xl bg-[#F8F9F6] border border-[#EBECE7] space-y-1.5">
+                            <div class="w-7 h-7 rounded-lg bg-[#1E3E2B] text-white font-bold text-xs flex items-center justify-center">1</div>
+                            <div class="font-bold text-gray-900">Post Surplus Food</div>
+                            <p class="text-xs text-gray-500 leading-relaxed">Click <strong>Post a donation</strong> to list food, pickup window, address, photo, and an optional per-person limit.</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-[#F8F9F6] border border-[#EBECE7] space-y-1.5">
+                            <div class="w-7 h-7 rounded-lg bg-[#1E3E2B] text-white font-bold text-xs flex items-center justify-center">2</div>
+                            <div class="font-bold text-gray-900">Reserve Portions</div>
+                            <p class="text-xs text-gray-500 leading-relaxed">Browse available listings, pick your portions, and receive a unique handoff code (e.g. <span class="font-mono font-semibold text-[#1E3E2B]">FA-4821</span>).</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-[#F8F9F6] border border-[#EBECE7] space-y-1.5">
+                            <div class="w-7 h-7 rounded-lg bg-[#1E3E2B] text-white font-bold text-xs flex items-center justify-center">3</div>
+                            <div class="font-bold text-gray-900">Verify &amp; Collect</div>
+                            <p class="text-xs text-gray-500 leading-relaxed">Donors open <strong>My donations → View details &amp; codes</strong> to match the code and mark handoffs collected.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FAQs -->
+                <div class="space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-gray-400">Frequently Asked Questions</h4>
+                    <div class="space-y-2.5">
+                        <div class="p-4 rounded-2xl border border-[#EBECE7] space-y-1">
+                            <div class="font-bold text-gray-900">Can I both donate and reserve food with one account?</div>
+                            <p class="text-xs text-gray-600 leading-relaxed">Yes. Every account is unified, so you can share surplus food and reserve nearby donations (except your own listings).</p>
+                        </div>
+                        <div class="p-4 rounded-2xl border border-[#EBECE7] space-y-1">
+                            <div class="font-bold text-gray-900">What happens if a reservation is cancelled?</div>
+                            <p class="text-xs text-gray-600 leading-relaxed">Reserved portions are automatically returned to the listing's available count so other community members can claim them.</p>
+                        </div>
+                        <div class="p-4 rounded-2xl border border-[#EBECE7] space-y-1">
+                            <div class="font-bold text-gray-900">How does food safety &amp; allergen info work?</div>
+                            <p class="text-xs text-gray-600 leading-relaxed">Always review dietary tags, allergen notices, and storage instructions before reserving or serving food.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Support Contact -->
+                <div class="p-4 sm:p-5 rounded-2xl bg-[#EAF2EC]/70 border border-[#CFE0D2] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <div class="font-bold text-gray-900">Need help with a pickup or listing?</div>
+                        <p class="text-xs text-gray-600 mt-0.5">Cebu Community Support • Available daily, 8:00 AM – 8:00 PM PHT</p>
+                    </div>
+                    <a href="mailto:support@foodaid.org"
+                       class="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-[#1E3E2B] hover:bg-[#163023] text-white text-xs font-semibold transition-colors shrink-0">
+                        support@foodaid.org
+                    </a>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="px-6 sm:px-8 py-4 bg-gray-50 border-t border-gray-100 flex justify-end shrink-0">
+                <button type="button" @onclick="Close"
+                        class="px-5 py-2.5 text-xs sm:text-sm font-semibold text-gray-700 hover:text-gray-900 rounded-xl hover:bg-gray-200 transition-colors">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public EventCallback<bool> IsOpenChanged { get; set; }
+
+    private async Task Close()
+    {
+        IsOpen = false;
+        await IsOpenChanged.InvokeAsync(false);
+    }
+}

@@ -1,7 +1,9 @@
 @page "/history"
+@using System.Text
 @inject IDonationService DonationService
 @inject IAuthService AuthService
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 @implements IDisposable
 
 <div class="max-w-6xl mx-auto space-y-6 pb-12">
@@ -15,8 +17,8 @@
                 View your historical donations, food requests, and download community impact reports.
             </p>
         </div>
-        <button type="button" @onclick="ExportReport"
-                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#E5E9E2] text-gray-700 text-xs font-semibold hover:bg-gray-50 shadow-2xs transition-colors shrink-0">
+        <button type="button" @onclick="ExportReport" disabled="@(!filteredActivities.Any())"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#E5E9E2] text-gray-700 text-xs font-semibold hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs transition-colors shrink-0">
             <svg class="w-4 h-4 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                 <polyline points="7 10 12 15 17 10" />
@@ -169,9 +171,34 @@
 
     private async Task ExportReport()
     {
+        var rows = filteredActivities.ToList();
+        if (!rows.Any()) return;
+
+        var sb = new StringBuilder();
+        sb.AppendLine("Donation Item,Type,Date,Quantity,Status");
+        foreach (var item in rows)
+        {
+            sb.AppendLine(string.Join(",",
+                EscapeCsv(item.DonationTitle),
+                EscapeCsv(item.Type.ToString()),
+                EscapeCsv(item.DateFormatted),
+                EscapeCsv(item.QuantityFormatted),
+                EscapeCsv(item.Status)));
+        }
+
+        var fileName = $"foodaid-report-{DateTime.Now:yyyyMMdd-HHmm}.csv";
+        await JS.InvokeVoidAsync("foodaidDownloadCsv", fileName, sb.ToString());
+
         exportButtonText = "Report Downloaded ✓";
+        StateHasChanged();
         await Task.Delay(2000);
         exportButtonText = "Export Report (CSV)";
+    }
+
+    private static string EscapeCsv(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return "\"\"";
+        return $"\"{value.Replace("\"", "\"\"")}\"";
     }
 
     private async void HandleStateChanged()
