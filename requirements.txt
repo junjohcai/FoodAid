@@ -1,0 +1,75 @@
+================================================================================
+foodaid (FoodAid) - Project Requirements & Dependencies
+================================================================================
+Project: Food Donation Matching Platform
+Author: John Arcel R. Sabogkit
+Stack: Blazor Web App (.NET 10), Tailwind CSS, Supabase
+
+--------------------------------------------------------------------------------
+1. SYSTEM & RUNTIME PREREQUISITES
+--------------------------------------------------------------------------------
+- .NET SDK: 10.0 (Target Framework: net10.0)
+- ASP.NET Core Runtime: 10.0 (Interactive Server Render Mode)
+- Built-in Framework Services:
+  * IHttpClientFactory (AddHttpClient("Supabase"))
+  * IWebHostEnvironment (local image uploads to wwwroot/uploads/)
+  * Microsoft.AspNetCore.DataProtection
+- Web Browser: Modern browser with JavaScript and WebSockets enabled
+  (Chrome, Edge, Firefox, or Safari)
+
+--------------------------------------------------------------------------------
+2. FRONTEND & STYLING DEPENDENCIES
+--------------------------------------------------------------------------------
+- Blazor Web App (Microsoft.NET.Sdk.Web, InteractiveServer)
+- Tailwind CSS (loaded via CDN in Components/App.razor)
+  * Source: https://cdn.tailwindcss.com
+- Google Fonts: Inter (weights 300, 400, 500, 600, 700, 800)
+  * Source: https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap
+
+--------------------------------------------------------------------------------
+3. BACKEND & DATABASE REQUIREMENTS (SUPABASE)
+--------------------------------------------------------------------------------
+- Supabase Account & Project (PostgreSQL + Auth + PostgREST)
+- Integration Method: Direct HttpClient REST calls (no extra NuGet packages)
+  * Auth Service: Services/AuthService.cs (/auth/v1/token, /auth/v1/signup, /auth/v1/logout)
+  * Data Service: Services/AppStateService.cs (/rest/v1/donations, /rest/v1/reservations, /rest/v1/activities)
+- Database Schema: Services/Supabase/supabase_schema.sql
+  * Tables: profiles, donations, reservations, activities
+  * Extensions: uuid-ossp
+  * Trigger: on_auth_user_created -> public.handle_new_user()
+  * Row Level Security (RLS) + GRANT privileges for anon & authenticated roles
+- Configuration: appsettings.json ("Supabase:Url" & "Supabase:AnonKey")
+
+--------------------------------------------------------------------------------
+4. CORE FUNCTIONAL REQUIREMENTS
+--------------------------------------------------------------------------------
+1) Unified Account Authentication (/login)
+   - Users can sign in or create an account via Supabase Auth (or local demo mode).
+   - Authenticated accounts can both post donations and reserve food.
+2) Food Donation Posting (/donations & PostDonationModal)
+   - Users can post available food with title, donor name, category, portions,
+     pickup window, pickup address, description, allergens, and either a category
+     preset image or an uploaded photo (saved to wwwroot/uploads/).
+3) Browse Available Donations (/)
+   - Users can view active community food listings and filter by category
+     (All food, Bakery, Produce, Prepared meals, Groceries), search query,
+     and sort order.
+4) Food Reservation System (/reservations & ReserveDonationModal)
+   - Users can inspect food details, select portion quantities, and reserve
+     available food in real time with per-account isolation.
+5) Pickup Scheduling and Tracking (/schedule & PickupDetailsModal)
+   - Donors and recipients can view scheduled pickups, verify handoffs via
+     verification codes, and update status (Confirmed, Ready for Pickup,
+     Collected, Completed, Cancelled).
+6) Donation History and Reports (/history)
+   - Users can view their own donations and reservations, community impact
+     metrics (meals rescued, waste diverted, CO2 avoided), and export reports.
+
+--------------------------------------------------------------------------------
+5. QUICK SETUP COMMANDS
+--------------------------------------------------------------------------------
+# Build the project
+dotnet build
+
+# Run the application locally (from inside FoodAid/)
+dotnet run
