@@ -16,7 +16,7 @@ public class AppStateService : IDonationService
     public event Action? OnChange;
 
     public CommunityMetrics Metrics { get; private set; } = new CommunityMetrics();
-    public string SelectedLocation { get; set; } = "San Francisco, CA";
+    public string? LastSupabaseError { get; private set; }
 
     private readonly List<FoodDonation> _donations = new();
     private readonly List<Reservation> _reservations = new();
@@ -50,7 +50,7 @@ public class AppStateService : IDonationService
             PortionsAvailable = 8,
             DistanceMiles = 0.8,
             PickupWindow = "Pickup Today, 4–6 PM",
-            PickupAddress = "736 Divisadero St, San Francisco, CA",
+            PickupAddress = "128 Gen. Maxilom Ave, Cebu City, Cebu",
             ImageUrl = "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=80",
             Description = "Freshly baked organic sourdough loaves, rustic baguettes, and assorted croissants from today's batch. Suitable for community dinner or food pantry distribution.",
             DietaryTags = new() { "Vegetarian", "Dairy-Free Loaves", "Freshly Baked" },
@@ -70,7 +70,7 @@ public class AppStateService : IDonationService
             PortionsAvailable = 12,
             DistanceMiles = 1.2,
             PickupWindow = "Pickup Today, 3–5 PM",
-            PickupAddress = "1420 Haight St, San Francisco, CA",
+            PickupAddress = "45 Gorordo Ave, Lahug, Cebu City, Cebu",
             ImageUrl = "https://images.unsplash.com/photo-1610348725531-843dff563e2c?auto=format&fit=crop&w=800&q=80",
             Description = "Crisp organic carrots, heirloom bell peppers, leafy kale, cherry tomatoes, and sweet potatoes. Harvested locally and surplus from today's market stand.",
             DietaryTags = new() { "100% Vegan", "Organic", "Gluten-Free" },
@@ -90,7 +90,7 @@ public class AppStateService : IDonationService
             PortionsAvailable = 6,
             DistanceMiles = 0.5,
             PickupWindow = "Pickup Today, 2–4 PM",
-            PickupAddress = "388 Fulton St, San Francisco, CA",
+            PickupAddress = "IT Park, Apas, Cebu City, Cebu",
             ImageUrl = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80",
             Description = "Nutrient-packed warm quinoa bowls topped with roasted butternut squash, spiced chickpeas, baby spinach, and tahini dressing. Packed in compostable containers.",
             DietaryTags = new() { "Vegetarian", "Nut-Free", "Halal-friendly" },
@@ -110,7 +110,7 @@ public class AppStateService : IDonationService
             PortionsAvailable = 15,
             DistanceMiles = 1.8,
             PickupWindow = "Pickup Today, 5–7 PM",
-            PickupAddress = "248 Divisadero St, San Francisco, CA",
+            PickupAddress = "88 Osmeña Blvd, Cebu City, Cebu",
             ImageUrl = "https://images.unsplash.com/photo-1588964895597-cfccd6e2dbf9?auto=format&fit=crop&w=800&q=80",
             Description = "Assorted non-perishable pantry items including brown rice, canned legumes, pasta, crushed tomatoes, and olive oil. Sealed packaging with long shelf life.",
             DietaryTags = new() { "Vegetarian", "Shelf-Stable", "Pantry Essentials" },
@@ -130,8 +130,8 @@ public class AppStateService : IDonationService
             PortionsAvailable = 10,
             DistanceMiles = 2.1,
             PickupWindow = "Pickup Today, 4–5:30 PM",
-            PickupAddress = "520 Hayes St, San Francisco, CA",
-            ImageUrl = "https://images.unsplash.com/photo-1585478259715-876acc5be8eb?auto=format&fit=crop&w=800&q=80",
+            PickupAddress = "214 Escario St, Capitol Site, Cebu City, Cebu",
+            ImageUrl = "https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=800&q=80",
             Description = "Assorted bagels (sesame, plain, whole wheat, everything) baked this morning plus sealed cream cheese tubs.",
             DietaryTags = new() { "Vegetarian", "Freshly Baked" },
             AllergenInfo = "Contains wheat, dairy, sesame.",
@@ -143,16 +143,16 @@ public class AppStateService : IDonationService
         {
             Id = "item-6",
             Title = "Fresh fruit boxes & citrus",
-            DonorName = "Mission Community Orchards",
+            DonorName = "Busay Highland Orchards",
             DonorType = "Urban Farm",
             Category = FoodCategory.Produce,
             PortionsTotal = 14,
             PortionsAvailable = 14,
             DistanceMiles = 3.0,
             PickupWindow = "Pickup Tomorrow, 9–11 AM",
-            PickupAddress = "2200 Mission St, San Francisco, CA",
+            PickupAddress = "Transcentral Hwy, Busay, Cebu City, Cebu",
             ImageUrl = "https://images.unsplash.com/photo-1619566636858-adf3ef46400b?auto=format&fit=crop&w=800&q=80",
-            Description = "Fresh California oranges, apples, and bananas ripe and ready for snacking or smoothies.",
+            Description = "Fresh Cebu mangoes, sweet pineapples, and bananas ripe and ready for snacking or community kitchens.",
             DietaryTags = new() { "100% Vegan", "Raw", "Vitamin C" },
             AllergenInfo = "None",
             StorageNotes = "Cool place.",
@@ -163,17 +163,18 @@ public class AppStateService : IDonationService
         {
             Id = "res-1",
             DonationId = "item-4",
+            RecipientUserId = "demo-user-ch",
             DonationTitle = "Fresh fruit & pantry essentials",
             DonorName = "Sunrise Grocery",
             RecipientName = "Community Hub",
             RecipientRole = "Verified organization",
             PortionsReserved = 10,
             PickupSchedule = "TODAY, JUN 18 • 4:00 – 5:00 PM",
-            PickupAddress = "248 Divisadero St, San Francisco",
+            PickupAddress = "88 Osmeña Blvd, Cebu City, Cebu",
             Status = DonationStatus.Confirmed,
             ReservationDate = new DateTime(2025, 6, 18, 14, 0, 0),
-            VerificationCode = "SG-4821",
-            ContactPhone = "(415) 555-0142",
+            VerificationCode = "FA-4821",
+            ContactPhone = "+63 32 254 0142",
             Notes = "Please bring two carts or heavy tote bags. Ring side bell at delivery bay."
         });
 
@@ -181,17 +182,18 @@ public class AppStateService : IDonationService
         {
             Id = "res-2",
             DonationId = "item-1",
+            RecipientUserId = "demo-user-ch",
             DonationTitle = "Surplus sandwich selection",
             DonorName = "Artisan Cafe",
             RecipientName = "Community Hub",
             RecipientRole = "Verified organization",
             PortionsReserved = 15,
             PickupSchedule = "JUN 16, 2025 • 3:00 – 4:00 PM",
-            PickupAddress = "1050 Market St, San Francisco",
+            PickupAddress = "Colon St, Downtown Cebu City, Cebu",
             Status = DonationStatus.Collected,
             ReservationDate = new DateTime(2025, 6, 16, 11, 0, 0),
-            VerificationCode = "SG-2910",
-            ContactPhone = "(415) 555-0188"
+            VerificationCode = "FA-2910",
+            ContactPhone = "+63 32 254 0188"
         });
 
         _activities.Add(new ActivityItem
@@ -231,18 +233,19 @@ public class AppStateService : IDonationService
     public async Task<List<FoodDonation>> GetDonationsAsync(
         FoodCategory category = FoodCategory.All,
         string searchQuery = "",
-        double maxDistanceMiles = 5.0,
-        string sortBy = "newest")
+        string sortBy = "newest",
+        string? accessToken = null)
     {
-        IEnumerable<FoodDonation> source = _donations;
+        IEnumerable<FoodDonation> source;
 
         if (IsSupabaseConfigured)
         {
-            var remote = await FetchSupabaseDonationsAsync();
-            if (remote != null)
-            {
-                source = remote;
-            }
+            var remote = await FetchSupabaseDonationsAsync(accessToken);
+            source = remote ?? Enumerable.Empty<FoodDonation>();
+        }
+        else
+        {
+            source = _donations;
         }
 
         var query = source.Where(d => d.Status == DonationStatus.Available && d.PortionsAvailable > 0);
@@ -258,17 +261,12 @@ public class AppStateService : IDonationService
             query = query.Where(d =>
                 d.Title.ToLowerInvariant().Contains(term) ||
                 d.DonorName.ToLowerInvariant().Contains(term) ||
+                d.PickupAddress.ToLowerInvariant().Contains(term) ||
                 d.CategoryDisplayName.ToLowerInvariant().Contains(term));
-        }
-
-        if (maxDistanceMiles > 0)
-        {
-            query = query.Where(d => d.DistanceMiles <= maxDistanceMiles);
         }
 
         query = sortBy switch
         {
-            "distance" => query.OrderBy(d => d.DistanceMiles),
             "portions" => query.OrderByDescending(d => d.PortionsAvailable),
             "expiring" => query.OrderBy(d => d.ExpiresAt),
             _ => query.OrderByDescending(d => d.CreatedAt)
@@ -277,24 +275,48 @@ public class AppStateService : IDonationService
         return query.ToList();
     }
 
-    public async Task<FoodDonation?> GetDonationByIdAsync(string id)
+    public async Task<List<FoodDonation>> GetMyDonationsAsync(string userId, string? accessToken = null)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+            return new List<FoodDonation>();
+
+        if (IsSupabaseConfigured)
+        {
+            var remote = await FetchSupabaseDonationsAsync(accessToken, userId);
+            return remote ?? new List<FoodDonation>();
+        }
+
+        return _donations
+            .Where(d => string.Equals(d.DonorUserId, userId, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(d => d.CreatedAt)
+            .ToList();
+    }
+
+    public async Task<FoodDonation?> GetDonationByIdAsync(string id, string? accessToken = null)
     {
         if (IsSupabaseConfigured)
         {
-            var list = await FetchSupabaseDonationsAsync();
-            var match = list?.FirstOrDefault(d => d.Id == id);
-            if (match != null) return match;
+            var list = await FetchSupabaseDonationsAsync(accessToken);
+            return list?.FirstOrDefault(d => d.Id == id);
         }
         return _donations.FirstOrDefault(d => d.Id == id);
     }
 
     public async Task<FoodDonation> CreateDonationAsync(FoodDonation donation, UserProfile? actingUser = null)
     {
+        if (IsSupabaseConfigured && (actingUser == null || string.IsNullOrWhiteSpace(actingUser.AccessToken)))
+            throw new InvalidOperationException("You must be signed in to post a donation.");
+
         donation.Id = Guid.NewGuid().ToString();
         donation.CreatedAt = DateTime.UtcNow;
         donation.PortionsAvailable = donation.PortionsTotal;
         donation.Status = DonationStatus.Available;
         donation.DonorUserId = actingUser?.Id;
+
+        if (donation.MaxPortionsPerReservation is <= 0)
+            donation.MaxPortionsPerReservation = null;
+        else if (donation.MaxPortionsPerReservation > donation.PortionsTotal)
+            donation.MaxPortionsPerReservation = donation.PortionsTotal;
 
         if (string.IsNullOrWhiteSpace(donation.ImageUrl))
         {
@@ -340,13 +362,67 @@ public class AppStateService : IDonationService
         return donation;
     }
 
+    public async Task CancelDonationAsync(string donationId, string? accessToken = null)
+    {
+        if (string.IsNullOrWhiteSpace(donationId)) return;
+
+        if (IsSupabaseConfigured)
+        {
+            if (string.IsNullOrWhiteSpace(accessToken))
+                throw new InvalidOperationException("You must be signed in to cancel a listing.");
+
+            await PatchSupabaseDonationPortionsAsync(donationId, 0, DonationStatus.Cancelled, accessToken);
+            NotifyStateChanged();
+            return;
+        }
+
+        var donation = _donations.FirstOrDefault(d => d.Id == donationId);
+        if (donation != null)
+        {
+            donation.PortionsAvailable = 0;
+            donation.Status = DonationStatus.Cancelled;
+            NotifyStateChanged();
+        }
+    }
+
     public async Task<Reservation> CreateReservationAsync(string donationId, int portions, string notes, UserProfile? actingUser = null)
     {
-        var donation = await GetDonationByIdAsync(donationId)
-            ?? throw new InvalidOperationException("Donation not found");
+        if (IsSupabaseConfigured && (actingUser == null || string.IsNullOrWhiteSpace(actingUser.AccessToken)))
+            throw new InvalidOperationException("You must be signed in to reserve a donation.");
+
+        var donation = await GetDonationByIdAsync(donationId, actingUser?.AccessToken)
+            ?? throw new InvalidOperationException("Donation not found.");
+
+        if (actingUser != null && !string.IsNullOrWhiteSpace(donation.DonorUserId) &&
+            string.Equals(donation.DonorUserId, actingUser.Id, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("You cannot reserve portions from your own donation.");
+        }
+
+        if (donation.Status != DonationStatus.Available || donation.PortionsAvailable <= 0)
+            throw new InvalidOperationException("Sorry, this donation is no longer available.");
+
+        if (portions <= 0)
+            throw new InvalidOperationException("Please select at least 1 portion to reserve.");
 
         if (portions > donation.PortionsAvailable)
-            portions = donation.PortionsAvailable;
+            throw new InvalidOperationException($"Only {donation.PortionsAvailable} portion(s) remain available.");
+
+        if (donation.MaxPortionsPerReservation is > 0 && actingUser != null)
+        {
+            var existingForDonation = await GetReservationsForDonationAsync(donation.Id, actingUser.AccessToken);
+            var alreadyReserved = existingForDonation
+                .Where(r => r.Status != DonationStatus.Cancelled &&
+                            string.Equals(r.RecipientUserId, actingUser.Id, StringComparison.OrdinalIgnoreCase))
+                .Sum(r => r.PortionsReserved);
+
+            var remainingAllowance = donation.MaxPortionsPerReservation.Value - alreadyReserved;
+            if (remainingAllowance <= 0)
+                throw new InvalidOperationException($"You have already reached the limit of {donation.MaxPortionsPerReservation.Value} portion(s) for this donation.");
+
+            if (portions > remainingAllowance)
+                throw new InvalidOperationException($"This donation is limited to {donation.MaxPortionsPerReservation.Value} portion(s) per person (you can reserve up to {remainingAllowance} more).");
+        }
 
         var remaining = Math.Max(0, donation.PortionsAvailable - portions);
         var nextStatus = remaining == 0 ? DonationStatus.Reserved : DonationStatus.Available;
@@ -401,37 +477,166 @@ public class AppStateService : IDonationService
         return res;
     }
 
-    public async Task<List<Reservation>> GetReservationsAsync(string? userId = null)
+    public async Task<List<Reservation>> GetReservationsAsync(string? userId = null, string? accessToken = null)
     {
+        if (string.IsNullOrWhiteSpace(userId))
+            return new List<Reservation>();
+
         if (IsSupabaseConfigured)
         {
-            var remote = await FetchSupabaseReservationsAsync();
-            if (remote != null) return remote;
+            var remote = await FetchSupabaseReservationsAsync(accessToken, userId);
+            return remote ?? new List<Reservation>();
         }
-        return _reservations.OrderByDescending(r => r.ReservationDate).ToList();
+
+        return _reservations
+            .Where(r => string.Equals(r.RecipientUserId, userId, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(r => r.ReservationDate)
+            .ToList();
     }
 
-    public async Task<Reservation?> GetNextUpcomingPickupAsync(string? userId = null)
+    public async Task<List<Reservation>> GetReservationsForDonationAsync(string donationId, string? accessToken = null)
     {
-        var list = await GetReservationsAsync(userId);
+        if (string.IsNullOrWhiteSpace(donationId))
+            return new List<Reservation>();
+
+        if (IsSupabaseConfigured)
+        {
+            var remote = await FetchSupabaseReservationsByDonationAsync(donationId, accessToken);
+            return remote ?? new List<Reservation>();
+        }
+
+        return _reservations
+            .Where(r => string.Equals(r.DonationId, donationId, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(r => r.ReservationDate)
+            .ToList();
+    }
+
+    public async Task<List<Reservation>> GetDonorReservationsAsync(string donorUserId, string? accessToken = null)
+    {
+        if (string.IsNullOrWhiteSpace(donorUserId))
+            return new List<Reservation>();
+
+        var myDonationIds = (await GetMyDonationsAsync(donorUserId, accessToken))
+            .Select(d => d.Id)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        if (myDonationIds.Count == 0)
+            return new List<Reservation>();
+
+        if (IsSupabaseConfigured)
+        {
+            var allRemote = await FetchSupabaseReservationsAsync(accessToken) ?? new List<Reservation>();
+            return allRemote
+                .Where(r => myDonationIds.Contains(r.DonationId))
+                .OrderByDescending(r => r.ReservationDate)
+                .ToList();
+        }
+
+        return _reservations
+            .Where(r => myDonationIds.Contains(r.DonationId))
+            .OrderByDescending(r => r.ReservationDate)
+            .ToList();
+    }
+
+    public async Task<List<Reservation>> GetScheduleReservationsAsync(string userId, string? accessToken = null)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+            return new List<Reservation>();
+
+        var myDonationIds = (await GetMyDonationsAsync(userId, accessToken))
+            .Select(d => d.Id)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        if (IsSupabaseConfigured)
+        {
+            var allRemote = await FetchSupabaseReservationsAsync(accessToken) ?? new List<Reservation>();
+            return allRemote
+                .Where(r => string.Equals(r.RecipientUserId, userId, StringComparison.OrdinalIgnoreCase)
+                         || myDonationIds.Contains(r.DonationId))
+                .OrderByDescending(r => r.ReservationDate)
+                .ToList();
+        }
+
+        return _reservations
+            .Where(r => string.Equals(r.RecipientUserId, userId, StringComparison.OrdinalIgnoreCase)
+                     || myDonationIds.Contains(r.DonationId))
+            .OrderByDescending(r => r.ReservationDate)
+            .ToList();
+    }
+
+    public async Task<Reservation?> GetNextUpcomingPickupAsync(string? userId = null, string? accessToken = null)
+    {
+        var list = await GetReservationsAsync(userId, accessToken);
         return list.FirstOrDefault(r => r.Status == DonationStatus.Confirmed || r.Status == DonationStatus.ReadyForPickup);
     }
 
-    public async Task<List<ActivityItem>> GetRecentActivitiesAsync()
+    public async Task<List<ActivityItem>> GetRecentActivitiesAsync(string? userId = null, string? accessToken = null)
     {
-        if (IsSupabaseConfigured)
+        if (string.IsNullOrWhiteSpace(userId))
+            return new List<ActivityItem>();
+
+        if (!IsSupabaseConfigured && string.Equals(userId, "demo-user-ch", StringComparison.OrdinalIgnoreCase))
+            return _activities.Take(15).ToList();
+
+        var myDonations = await GetMyDonationsAsync(userId, accessToken);
+        var myReservations = await GetReservationsAsync(userId, accessToken);
+
+        var items = new List<ActivityItem>();
+
+        foreach (var d in myDonations)
         {
-            var remote = await FetchSupabaseActivitiesAsync();
-            if (remote != null) return remote;
+            items.Add(new ActivityItem
+            {
+                Id = $"don-{d.Id}",
+                DonationTitle = d.Title,
+                Type = ActivityType.Donation,
+                Date = d.CreatedAt,
+                DateFormatted = d.CreatedAt.ToString("MMM dd, yyyy"),
+                QuantityFormatted = $"{d.PortionsTotal} portions",
+                Status = d.Status.ToString()
+            });
         }
-        return _activities.Take(10).ToList();
+
+        foreach (var r in myReservations)
+        {
+            items.Add(new ActivityItem
+            {
+                Id = $"res-{r.Id}",
+                DonationTitle = r.DonationTitle,
+                Type = ActivityType.Reservation,
+                Date = r.ReservationDate,
+                DateFormatted = r.ReservationDate.ToString("MMM dd, yyyy"),
+                QuantityFormatted = $"{r.PortionsReserved} portions",
+                Status = r.Status.ToString()
+            });
+        }
+
+        return items.OrderByDescending(a => a.Date).Take(20).ToList();
     }
 
     public async Task UpdateReservationStatusAsync(string reservationId, DonationStatus newStatus, string? accessToken = null)
     {
         if (IsSupabaseConfigured)
         {
+            if (string.IsNullOrWhiteSpace(accessToken))
+                throw new InvalidOperationException("You must be signed in to update reservation status.");
+
+            var allRemote = await FetchSupabaseReservationsAsync(accessToken);
+            var existing = allRemote?.FirstOrDefault(r => string.Equals(r.Id, reservationId, StringComparison.OrdinalIgnoreCase));
+
             await PatchSupabaseReservationStatusAsync(reservationId, newStatus, accessToken);
+
+            // Restore portions to the donation if transitioning into Cancelled from an active status
+            if (existing != null && existing.Status != DonationStatus.Cancelled && newStatus == DonationStatus.Cancelled)
+            {
+                var donation = await GetDonationByIdAsync(existing.DonationId, accessToken);
+                if (donation != null && donation.Status != DonationStatus.Cancelled)
+                {
+                    var restored = Math.Min(donation.PortionsTotal, donation.PortionsAvailable + existing.PortionsReserved);
+                    await PatchSupabaseDonationPortionsAsync(donation.Id, restored, DonationStatus.Available, accessToken);
+                }
+            }
+
             NotifyStateChanged();
             return;
         }
@@ -439,7 +644,19 @@ public class AppStateService : IDonationService
         var res = _reservations.FirstOrDefault(r => r.Id == reservationId);
         if (res != null)
         {
+            var prevStatus = res.Status;
             res.Status = newStatus;
+
+            if (prevStatus != DonationStatus.Cancelled && newStatus == DonationStatus.Cancelled)
+            {
+                var donation = _donations.FirstOrDefault(d => d.Id == res.DonationId);
+                if (donation != null && donation.Status != DonationStatus.Cancelled)
+                {
+                    donation.PortionsAvailable = Math.Min(donation.PortionsTotal, donation.PortionsAvailable + res.PortionsReserved);
+                    donation.Status = DonationStatus.Available;
+                }
+            }
+
             var act = _activities.FirstOrDefault(a => a.DonationTitle == res.DonationTitle);
             if (act != null)
             {
@@ -456,19 +673,38 @@ public class AppStateService : IDonationService
         var client = _httpClientFactory.CreateClient("Supabase");
         client.DefaultRequestHeaders.Remove("apikey");
         client.DefaultRequestHeaders.Add("apikey", _settings.AnonKey);
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
-            "Bearer",
-            string.IsNullOrWhiteSpace(accessToken) ? _settings.AnonKey : accessToken);
+        client.DefaultRequestHeaders.Authorization = null;
+
+        if (!string.IsNullOrWhiteSpace(accessToken))
+        {
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        }
+        else if (_settings.AnonKey.StartsWith("eyJ", StringComparison.Ordinal))
+        {
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _settings.AnonKey);
+        }
+
         return client;
     }
 
-    private async Task<List<FoodDonation>?> FetchSupabaseDonationsAsync()
+    private async Task<List<FoodDonation>?> FetchSupabaseDonationsAsync(string? accessToken = null, string? donorUserId = null)
     {
         try
         {
-            var client = CreateSupabaseClient();
-            var url = $"{_settings.Url.TrimEnd('/')}/rest/v1/donations?select=*&order=created_at.desc";
-            var rows = await client.GetFromJsonAsync<List<DonationRow>>(url);
+            var client = CreateSupabaseClient(accessToken);
+            var filter = string.IsNullOrWhiteSpace(donorUserId) ? "" : $"&donor_id=eq.{Uri.EscapeDataString(donorUserId)}";
+            var url = $"{_settings.Url.TrimEnd('/')}/rest/v1/donations?select=*{filter}&order=created_at.desc";
+            var resp = await client.GetAsync(url);
+            if (!resp.IsSuccessStatusCode)
+            {
+                var err = await resp.Content.ReadAsStringAsync();
+                LastSupabaseError = $"Supabase read donations failed ({(int)resp.StatusCode}): {err}";
+                Console.Error.WriteLine($"[Supabase] {LastSupabaseError}");
+                return null;
+            }
+
+            LastSupabaseError = null;
+            var rows = await resp.Content.ReadFromJsonAsync<List<DonationRow>>();
             if (rows == null) return null;
 
             return rows.Select(r => new FoodDonation
@@ -481,6 +717,7 @@ public class AppStateService : IDonationService
                 Category = Enum.TryParse<FoodCategory>(r.Category, out var cat) ? cat : FoodCategory.Other,
                 PortionsTotal = r.PortionsTotal,
                 PortionsAvailable = r.PortionsAvailable,
+                MaxPortionsPerReservation = r.MaxPortionsPerUser,
                 DistanceMiles = (double)r.DistanceMiles,
                 PickupWindow = r.PickupWindow,
                 PickupAddress = r.PickupAddress,
@@ -494,9 +731,20 @@ public class AppStateService : IDonationService
                 Status = Enum.TryParse<DonationStatus>(r.Status, out var st) ? st : DonationStatus.Available
             }).ToList();
         }
-        catch
+        catch (Exception ex)
         {
+            LastSupabaseError = $"Supabase connection error: {ex.Message}";
+            Console.Error.WriteLine($"[Supabase] Fetch donations failed: {ex.Message}");
             return null;
+        }
+    }
+
+    private static async Task EnsureSupabaseSuccessAsync(HttpResponseMessage resp, string operation)
+    {
+        if (!resp.IsSuccessStatusCode)
+        {
+            var err = await resp.Content.ReadAsStringAsync();
+            throw new InvalidOperationException($"Supabase {operation} failed ({(int)resp.StatusCode}): {err}");
         }
     }
 
@@ -506,6 +754,7 @@ public class AppStateService : IDonationService
         var url = $"{_settings.Url.TrimEnd('/')}/rest/v1/donations";
         var payload = new
         {
+            id = Guid.TryParse(d.Id, out var idGuid) ? idGuid : Guid.NewGuid(),
             donor_id = Guid.TryParse(d.DonorUserId, out var uid) ? uid : (Guid?)null,
             title = d.Title,
             donor_name = d.DonorName,
@@ -513,6 +762,7 @@ public class AppStateService : IDonationService
             category = d.Category.ToString(),
             portions_total = d.PortionsTotal,
             portions_available = d.PortionsAvailable,
+            max_portions_per_user = d.MaxPortionsPerReservation,
             distance_miles = d.DistanceMiles,
             pickup_window = d.PickupWindow,
             pickup_address = d.PickupAddress,
@@ -524,7 +774,8 @@ public class AppStateService : IDonationService
             status = d.Status.ToString(),
             expires_at = d.ExpiresAt
         };
-        await client.PostAsJsonAsync(url, payload);
+        var resp = await client.PostAsJsonAsync(url, payload);
+        await EnsureSupabaseSuccessAsync(resp, "insert donation");
     }
 
     private async Task PatchSupabaseDonationPortionsAsync(string donationId, int remaining, DonationStatus status, string? accessToken)
@@ -535,16 +786,26 @@ public class AppStateService : IDonationService
         {
             Content = JsonContent.Create(new { portions_available = remaining, status = status.ToString() })
         };
-        await client.SendAsync(req);
+        var resp = await client.SendAsync(req);
+        await EnsureSupabaseSuccessAsync(resp, "update donation portions");
     }
 
-    private async Task<List<Reservation>?> FetchSupabaseReservationsAsync()
+    private async Task<List<Reservation>?> FetchSupabaseReservationsAsync(string? accessToken = null, string? recipientUserId = null)
     {
         try
         {
-            var client = CreateSupabaseClient();
-            var url = $"{_settings.Url.TrimEnd('/')}/rest/v1/reservations?select=*&order=created_at.desc";
-            var rows = await client.GetFromJsonAsync<List<ReservationRow>>(url);
+            var client = CreateSupabaseClient(accessToken);
+            var filter = string.IsNullOrWhiteSpace(recipientUserId) ? "" : $"&recipient_id=eq.{Uri.EscapeDataString(recipientUserId)}";
+            var url = $"{_settings.Url.TrimEnd('/')}/rest/v1/reservations?select=*{filter}&order=created_at.desc";
+            var resp = await client.GetAsync(url);
+            if (!resp.IsSuccessStatusCode)
+            {
+                var err = await resp.Content.ReadAsStringAsync();
+                LastSupabaseError ??= $"Supabase read reservations failed ({(int)resp.StatusCode}): {err}";
+                Console.Error.WriteLine($"[Supabase] {LastSupabaseError}");
+                return null;
+            }
+            var rows = await resp.Content.ReadFromJsonAsync<List<ReservationRow>>();
             if (rows == null) return null;
 
             return rows.Select(r => new Reservation
@@ -565,8 +826,51 @@ public class AppStateService : IDonationService
                 Notes = r.Notes ?? ""
             }).ToList();
         }
-        catch
+        catch (Exception ex)
         {
+            Console.Error.WriteLine($"[Supabase] Fetch reservations failed: {ex.Message}");
+            return null;
+        }
+    }
+
+    private async Task<List<Reservation>?> FetchSupabaseReservationsByDonationAsync(string donationId, string? accessToken = null)
+    {
+        try
+        {
+            var client = CreateSupabaseClient(accessToken);
+            var url = $"{_settings.Url.TrimEnd('/')}/rest/v1/reservations?select=*&donation_id=eq.{Uri.EscapeDataString(donationId)}&order=created_at.desc";
+            var resp = await client.GetAsync(url);
+            if (!resp.IsSuccessStatusCode)
+            {
+                var err = await resp.Content.ReadAsStringAsync();
+                LastSupabaseError ??= $"Supabase read donation reservations failed ({(int)resp.StatusCode}): {err}";
+                Console.Error.WriteLine($"[Supabase] {LastSupabaseError}");
+                return null;
+            }
+            var rows = await resp.Content.ReadFromJsonAsync<List<ReservationRow>>();
+            if (rows == null) return null;
+
+            return rows.Select(r => new Reservation
+            {
+                Id = r.Id,
+                DonationId = r.DonationId,
+                RecipientUserId = r.RecipientId,
+                DonationTitle = r.DonationTitle,
+                DonorName = r.DonorName,
+                RecipientName = r.RecipientName,
+                RecipientRole = r.RecipientRole ?? "Member",
+                PortionsReserved = r.PortionsReserved,
+                PickupSchedule = r.PickupSchedule,
+                PickupAddress = r.PickupAddress,
+                Status = Enum.TryParse<DonationStatus>(r.Status, out var st) ? st : DonationStatus.Confirmed,
+                ReservationDate = r.CreatedAt,
+                VerificationCode = r.VerificationCode,
+                Notes = r.Notes ?? ""
+            }).ToList();
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"[Supabase] Fetch donation reservations failed: {ex.Message}");
             return null;
         }
     }
@@ -577,6 +881,7 @@ public class AppStateService : IDonationService
         var url = $"{_settings.Url.TrimEnd('/')}/rest/v1/reservations";
         var payload = new
         {
+            id = Guid.TryParse(r.Id, out var idGuid) ? idGuid : Guid.NewGuid(),
             donation_id = Guid.TryParse(r.DonationId, out var did) ? did : Guid.Empty,
             recipient_id = Guid.TryParse(r.RecipientUserId, out var uid) ? uid : (Guid?)null,
             donation_title = r.DonationTitle,
@@ -590,7 +895,8 @@ public class AppStateService : IDonationService
             verification_code = r.VerificationCode,
             notes = r.Notes
         };
-        await client.PostAsJsonAsync(url, payload);
+        var resp = await client.PostAsJsonAsync(url, payload);
+        await EnsureSupabaseSuccessAsync(resp, "insert reservation");
     }
 
     private async Task PatchSupabaseReservationStatusAsync(string reservationId, DonationStatus status, string? accessToken)
@@ -601,7 +907,8 @@ public class AppStateService : IDonationService
         {
             Content = JsonContent.Create(new { status = status.ToString() })
         };
-        await client.SendAsync(req);
+        var resp = await client.SendAsync(req);
+        await EnsureSupabaseSuccessAsync(resp, "update reservation status");
     }
 
     private async Task<List<ActivityItem>?> FetchSupabaseActivitiesAsync()
@@ -642,7 +949,8 @@ public class AppStateService : IDonationService
             quantity_formatted = act.QuantityFormatted,
             status = act.Status
         };
-        await client.PostAsJsonAsync(url, payload);
+        var resp = await client.PostAsJsonAsync(url, payload);
+        await EnsureSupabaseSuccessAsync(resp, "insert activity");
     }
 
     private sealed class DonationRow
@@ -655,6 +963,7 @@ public class AppStateService : IDonationService
         [JsonPropertyName("category")] public string Category { get; set; } = "Other";
         [JsonPropertyName("portions_total")] public int PortionsTotal { get; set; }
         [JsonPropertyName("portions_available")] public int PortionsAvailable { get; set; }
+        [JsonPropertyName("max_portions_per_user")] public int? MaxPortionsPerUser { get; set; }
         [JsonPropertyName("distance_miles")] public decimal DistanceMiles { get; set; }
         [JsonPropertyName("pickup_window")] public string PickupWindow { get; set; } = "";
         [JsonPropertyName("pickup_address")] public string PickupAddress { get; set; } = "";

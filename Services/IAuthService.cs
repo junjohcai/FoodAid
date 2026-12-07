@@ -8,8 +8,10 @@ public interface IAuthService
 
     UserProfile? CurrentUser { get; }
     bool IsAuthenticated { get; }
+    bool IsInitialized { get; }
     bool IsSupabaseConfigured { get; }
 
+    Task InitializeAsync();
     Task<AuthResult> LoginAsync(string email, string password);
     Task<AuthResult> RegisterAsync(RegisterRequest request);
     Task<AuthResult> LoginDemoAsync();

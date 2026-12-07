@@ -52,13 +52,15 @@ public class FoodDonation
 
     public int PortionsAvailable { get; set; } = 8;
 
+    public int? MaxPortionsPerReservation { get; set; }
+
     public double DistanceMiles { get; set; } = 0.8;
 
     [Required(ErrorMessage = "Pickup window is required")]
     public string PickupWindow { get; set; } = "Pickup Today, 4–6 PM";
 
     [Required(ErrorMessage = "Pickup address is required")]
-    public string PickupAddress { get; set; } = "248 Divisadero St, San Francisco, CA";
+    public string PickupAddress { get; set; } = "88 Osmeña Blvd, Cebu City, Cebu";
 
     public string ImageUrl { get; set; } = string.Empty;
 
@@ -97,8 +99,8 @@ public class Reservation
     public string PickupAddress { get; set; } = string.Empty;
     public DonationStatus Status { get; set; } = DonationStatus.Confirmed;
     public DateTime ReservationDate { get; set; } = DateTime.UtcNow;
-    public string VerificationCode { get; set; } = "SG-" + Random.Shared.Next(1000, 9999);
-    public string ContactPhone { get; set; } = "(415) 555-0198";
+    public string VerificationCode { get; set; } = "FA-" + Random.Shared.Next(1000, 9999);
+    public string ContactPhone { get; set; } = "+63 32 254 0198";
     public string Notes { get; set; } = string.Empty;
 }
 
@@ -121,8 +123,10 @@ public class UserProfile
     public string Initials { get; set; } = "G";
     public string AccountType { get; set; } = "Community Member";
     public string Badge { get; set; } = "Member";
-    public string Location { get; set; } = "San Francisco, CA";
+    public string Location { get; set; } = "Cebu City, Cebu";
     public string? AccessToken { get; set; }
+    public string? RefreshToken { get; set; }
+    public DateTime? TokenExpiresAtUtc { get; set; }
     public int MealsSaved { get; set; } = 0;
 }
 
@@ -152,7 +156,7 @@ public class RegisterRequest
     [Required]
     public string AccountType { get; set; } = "Community Organization";
 
-    public string Location { get; set; } = "San Francisco, CA";
+    public string Location { get; set; } = "Cebu City, Cebu";
 }
 
 public class AuthResult
