@@ -1,0 +1,10 @@
+bin/
+obj/
+.git/
+.gitignore
+.vs/
+.aspnet-keys/
+.build-check/
+wwwroot/uploads/
+*.user
+*.suo
