@@ -63,7 +63,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <!-- Left Column: Browse Donations Feed (cols 1-8) -->
         <div class="lg:col-span-8 space-y-6">
-            <!-- Header Row: Available near you + Count badge + Distance filter -->
+            <!-- Header Row: Available near you + Count badge -->
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
                     <h3 class="text-xl font-bold text-gray-900 tracking-tight">
@@ -72,22 +72,6 @@
                     <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#EAF2EC] text-[#1E3E2B]">
                         @donationsList.Count donations
                     </span>
-                </div>
-
-                <!-- Distance filter -->
-                <div class="relative inline-block text-xs">
-                    <select @bind="selectedDistance" @bind:after="ApplyFilter"
-                            class="appearance-none bg-white border border-[#E5E9E2] text-gray-700 font-medium rounded-full px-3.5 py-1.5 pr-8 hover:bg-gray-50 focus:outline-none cursor-pointer">
-                        <option value="1">Within 1 mile</option>
-                        <option value="5">Within 5 miles</option>
-                        <option value="10">Within 10 miles</option>
-                        <option value="25">Within 25 miles</option>
-                    </select>
-                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-gray-400">
-                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <polyline points="6 9 12 15 18 9"></polyline>
-                        </svg>
-                    </div>
                 </div>
             </div>
 
@@ -135,7 +119,6 @@
                     <select @bind="sortBy" @bind:after="ApplyFilter"
                             class="appearance-none bg-white border border-[#E5E9E2] text-gray-700 text-xs font-medium rounded-2xl px-4 py-2.5 pr-8 hover:bg-gray-50 focus:outline-none cursor-pointer">
                         <option value="newest">Newest first</option>
-                        <option value="distance">Closest distance</option>
                         <option value="portions">Most portions</option>
                         <option value="expiring">Expiring soonest</option>
                     </select>
@@ -174,7 +157,7 @@
                     </div>
                     <h4 class="text-base font-bold text-gray-900">No available food donations found</h4>
                     <p class="text-xs text-gray-500 max-w-sm mx-auto">
-                        Try adjusting your search keywords, increasing the distance filter, or check back soon as local donors update their inventory.
+                        Try adjusting your search keywords or category filter, or check back soon as local donors post new food.
                     </p>
                     <button type="button" @onclick="ResetFilters"
                             class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold rounded-xl transition-colors">
@@ -187,6 +170,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                     @foreach (var item in donationsList)
                     {
+                        var isOwn = IsOwnDonation(item);
                         <div class="bg-white rounded-3xl border border-[#EBECE7] overflow-hidden flex flex-col hover:shadow-md transition-all duration-200 group">
                             <!-- Card Image & Badge -->
                             <div class="relative h-44 w-full bg-gray-100 overflow-hidden">
@@ -198,6 +182,13 @@
                                 <span class="absolute top-3 left-3 text-[11px] font-semibold px-2.5 py-0.5 rounded-md backdrop-blur-md shadow-2xs @GetCategoryBadgeClass(item.Category)">
                                     @item.CategoryDisplayName
                                 </span>
+
+                                @if (isOwn)
+                                {
+                                    <span class="absolute top-3 right-3 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#1E3E2B]/90 text-white backdrop-blur-md shadow-2xs">
+                                        Your listing
+                                    </span>
+                                }
                             </div>
 
                             <!-- Card Body -->
@@ -210,10 +201,15 @@
                                         @item.Title
                                     </h4>
 
-                                    <div class="text-[12px] text-gray-500 mt-2 flex items-center gap-1.5 font-medium">
+                                    <div class="text-[12px] text-gray-500 mt-2 flex flex-wrap items-center gap-1.5 font-medium">
                                         <span>@item.PortionsAvailable portions</span>
                                         <span>•</span>
-                                        <span>@item.DistanceMiles.ToString("0.0") mi away</span>
+                                        <span>@item.DonorType</span>
+                                        @if (item.MaxPortionsPerReservation is > 0)
+                                        {
+                                            <span>•</span>
+                                            <span class="text-[#1E3E2B] font-semibold">Max @item.MaxPortionsPerReservation/person</span>
+                                        }
                                     </div>
 
                                     <div class="text-[12px] text-gray-500 font-medium mt-0.5">
@@ -221,21 +217,35 @@
                                     </div>
                                 </div>
 
-                                <!-- Card Footer: Free to collect + View button -->
+                                <!-- Card Footer: Free to collect + View/Manage button -->
                                 <div class="pt-3 border-t border-[#F2F3EF] flex items-center justify-between">
                                     <span class="text-xs text-gray-400 font-medium">
                                         Free to collect
                                     </span>
 
-                                    <!-- View / Reserve Button (Feature 3) -->
-                                    <button type="button" @onclick="() => OpenReserveModal(item)"
-                                            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#F4F7F4] hover:bg-[#EAF2EC] text-[#1E3E2B] text-xs font-semibold transition-colors">
-                                        <span>View</span>
-                                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                                            <line x1="5" y1="12" x2="19" y2="12"></line>
-                                            <polyline points="12 5 19 12 12 19"></polyline>
-                                        </svg>
-                                    </button>
+                                    @if (isOwn)
+                                    {
+                                        <button type="button" @onclick="() => OpenManageModal(item)"
+                                                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#EAF2EC] hover:bg-[#DCE8DE] text-[#1E3E2B] text-xs font-semibold transition-colors">
+                                            <span>Manage</span>
+                                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                                                <polyline points="12 5 19 12 12 19"></polyline>
+                                            </svg>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <!-- View / Reserve Button (Feature 3) -->
+                                        <button type="button" @onclick="() => OpenReserveModal(item)"
+                                                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#F4F7F4] hover:bg-[#EAF2EC] text-[#1E3E2B] text-xs font-semibold transition-colors">
+                                            <span>View</span>
+                                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                                                <polyline points="12 5 19 12 12 19"></polyline>
+                                            </svg>
+                                        </button>
+                                    }
                                 </div>
                             </div>
                         </div>
@@ -270,13 +280,13 @@
                             </p>
                         </div>
 
-                        <!-- Highlighted Schedule Banner (as in mockup) -->
+                        <!-- Highlighted Schedule Banner -->
                         <div class="p-4 bg-[#F5F8F5] border border-[#E2EBE4] rounded-2xl">
                             <span class="text-[10px] font-bold text-gray-400 tracking-wider uppercase block mb-1">
-                                Today, Jun 18
+                                Scheduled Window
                             </span>
-                            <span class="text-xl font-extrabold text-gray-900 tracking-tight">
-                                4:00 – 5:00 PM
+                            <span class="text-base font-extrabold text-gray-900 tracking-tight">
+                                @nextPickup.PickupSchedule
                             </span>
                         </div>
 
@@ -345,27 +355,38 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-[#F2F3EF] text-gray-700">
-                        @foreach (var activity in recentActivities)
+                        @if (!recentActivities.Any())
                         {
-                            <tr class="hover:bg-gray-50/60 transition-colors">
-                                <td class="py-4 px-6 font-semibold text-gray-900">
-                                    @activity.DonationTitle
-                                </td>
-                                <td class="py-4 px-6 text-gray-500">
-                                    @activity.Type
-                                </td>
-                                <td class="py-4 px-6 text-gray-500">
-                                    @activity.DateFormatted
-                                </td>
-                                <td class="py-4 px-6 text-gray-700 font-medium">
-                                    @activity.QuantityFormatted
-                                </td>
-                                <td class="py-4 px-6 text-right">
-                                    <span class="inline-block px-2.5 py-1 rounded-full text-[11px] font-semibold @GetStatusPillClass(activity.Status)">
-                                        @activity.Status
-                                    </span>
+                            <tr>
+                                <td colspan="5" class="py-8 px-6 text-center text-gray-400">
+                                    No activity yet. Post a donation or reserve food above to see your history here!
                                 </td>
                             </tr>
+                        }
+                        else
+                        {
+                            @foreach (var activity in recentActivities)
+                            {
+                                <tr class="hover:bg-gray-50/60 transition-colors">
+                                    <td class="py-4 px-6 font-semibold text-gray-900">
+                                        @activity.DonationTitle
+                                    </td>
+                                    <td class="py-4 px-6 text-gray-500">
+                                        @activity.Type
+                                    </td>
+                                    <td class="py-4 px-6 text-gray-500">
+                                        @activity.DateFormatted
+                                    </td>
+                                    <td class="py-4 px-6 text-gray-700 font-medium">
+                                        @activity.QuantityFormatted
+                                    </td>
+                                    <td class="py-4 px-6 text-right">
+                                        <span class="inline-block px-2.5 py-1 rounded-full text-[11px] font-semibold @GetStatusPillClass(activity.Status)">
+                                            @activity.Status
+                                        </span>
+                                    </td>
+                                </tr>
+                            }
                         }
                     </tbody>
                 </table>
@@ -378,6 +399,7 @@
 <PostDonationModal @bind-IsOpen="isPostModalOpen" OnDonationPosted="HandleDataChanged" />
 <ReserveDonationModal @bind-IsOpen="isReserveModalOpen" Donation="selectedDonationForReserve" OnReserved="HandleDataChanged" />
 <PickupDetailsModal @bind-IsOpen="isPickupDetailsOpen" Reservation="nextPickup" OnStatusUpdated="HandleDataChanged" />
+<DonationDetailsModal @bind-IsOpen="isManageDonationOpen" Donation="selectedDonationForManage" OnStatusUpdated="HandleDataChanged" />
 
 @code {
     private List<FoodDonation> donationsList = new();
@@ -385,7 +407,6 @@
     private List<ActivityItem> recentActivities = new();
 
     private FoodCategory selectedCategory = FoodCategory.All;
-    private double selectedDistance = 5.0;
     private string searchQuery = "";
     private string sortBy = "newest";
     private bool isLoading = true;
@@ -394,7 +415,9 @@
     private bool isPostModalOpen = false;
     private bool isReserveModalOpen = false;
     private bool isPickupDetailsOpen = false;
+    private bool isManageDonationOpen = false;
     private FoodDonation? selectedDonationForReserve;
+    private FoodDonation? selectedDonationForManage;
 
     protected override async Task OnInitializedAsync()
     {
@@ -415,11 +438,15 @@
             donationsList = await DonationService.GetDonationsAsync(
                 category: selectedCategory,
                 searchQuery: searchQuery,
-                maxDistanceMiles: selectedDistance,
-                sortBy: sortBy);
+                sortBy: sortBy,
+                accessToken: AuthService.CurrentUser?.AccessToken);
 
-            nextPickup = await DonationService.GetNextUpcomingPickupAsync();
-            recentActivities = await DonationService.GetRecentActivitiesAsync();
+            nextPickup = await DonationService.GetNextUpcomingPickupAsync(
+                AuthService.CurrentUser?.Id,
+                AuthService.CurrentUser?.AccessToken);
+            recentActivities = await DonationService.GetRecentActivitiesAsync(
+                AuthService.CurrentUser?.Id,
+                AuthService.CurrentUser?.AccessToken);
         }
         finally
         {
@@ -432,8 +459,8 @@
         donationsList = await DonationService.GetDonationsAsync(
             category: selectedCategory,
             searchQuery: searchQuery,
-            maxDistanceMiles: selectedDistance,
-            sortBy: sortBy);
+            sortBy: sortBy,
+            accessToken: AuthService.CurrentUser?.AccessToken);
         StateHasChanged();
     }
 
@@ -446,11 +473,15 @@
     private async Task ResetFilters()
     {
         selectedCategory = FoodCategory.All;
-        selectedDistance = 5.0;
         searchQuery = "";
         sortBy = "newest";
         await ApplyFilter();
     }
+
+    private bool IsOwnDonation(FoodDonation item) =>
+        !string.IsNullOrWhiteSpace(AuthService.CurrentUser?.Id) &&
+        !string.IsNullOrWhiteSpace(item.DonorUserId) &&
+        string.Equals(item.DonorUserId, AuthService.CurrentUser.Id, StringComparison.OrdinalIgnoreCase);
 
     private void OpenPostDonationModal() => isPostModalOpen = true;
 
@@ -458,6 +489,12 @@
     {
         selectedDonationForReserve = donation;
         isReserveModalOpen = true;
+    }
+
+    private void OpenManageModal(FoodDonation donation)
+    {
+        selectedDonationForManage = donation;
+        isManageDonationOpen = true;
     }
 
     private void OpenPickupDetailsModal()

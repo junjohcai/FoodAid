@@ -1,0 +1,439 @@
+@inject IDonationService DonationService
+@inject IAuthService AuthService
+@implements IDisposable
+
+@if (IsOpen && Donation != null)
+{
+    <div class="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6">
+        <div class="relative bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-gray-100 overflow-hidden transform transition-all animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">
+            <!-- Modal Header -->
+            <div class="px-6 sm:px-8 py-5 border-b border-gray-100 flex items-start justify-between gap-4 shrink-0">
+                <div class="flex items-center gap-4 min-w-0">
+                    <img src="@Donation.ImageUrl" alt="@Donation.Title"
+                         class="w-16 h-16 rounded-2xl object-cover shrink-0 bg-gray-100 border border-gray-200" />
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2 mb-1">
+                            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EAF2EC] text-[#1E3E2B]">
+                                @Donation.CategoryDisplayName
+                            </span>
+                            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full @GetDonationStatusClass(Donation.Status)">
+                                @Donation.Status
+                            </span>
+                            <span class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                Live synced
+                            </span>
+                        </div>
+                        <h3 class="text-lg sm:text-xl font-bold text-gray-900 truncate">@Donation.Title</h3>
+                        <p class="text-xs text-gray-500 truncate mt-0.5">
+                            🕒 @Donation.PickupWindow • 📍 @Donation.PickupAddress
+                        </p>
+                    </div>
+                </div>
+
+                <button type="button" @onclick="Close" aria-label="Close modal"
+                        class="w-10 h-10 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center transition-colors shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Scrollable Body -->
+            <div class="p-6 sm:p-8 space-y-6 overflow-y-auto flex-1">
+                <!-- Portions Progress Summary -->
+                @{
+                    var claimed = Math.Max(0, Donation.PortionsTotal - Donation.PortionsAvailable);
+                    var pct = Donation.PortionsTotal > 0 ? (int)Math.Round(100.0 * claimed / Donation.PortionsTotal) : 0;
+                }
+                <div class="p-4 sm:p-5 bg-[#F8F9F6] border border-[#EBECE7] rounded-2xl space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                        <div>
+                            <span class="font-bold text-gray-900">@claimed of @Donation.PortionsTotal portions reserved</span>
+                            <span class="text-gray-500 ml-1">(@Donation.PortionsAvailable remaining)</span>
+                            @if (Donation.MaxPortionsPerReservation is > 0)
+                            {
+                                <span class="ml-2 inline-block text-[11px] font-semibold text-[#1E3E2B] bg-[#EAF2EC] px-2 py-0.5 rounded-full">
+                                    Max @Donation.MaxPortionsPerReservation/person
+                                </span>
+                            }
+                        </div>
+                        <span class="text-xs font-semibold text-[#1E3E2B]">@reservations.Count reservation(s)</span>
+                    </div>
+                    <div class="w-full h-2.5 rounded-full bg-[#E5E9E2] overflow-hidden">
+                        <div class="h-full rounded-full bg-[#1E3E2B] transition-all duration-300" style="width: @pct%"></div>
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(actionError))
+                {
+                    <div class="p-3.5 bg-red-50 border border-red-200 rounded-xl text-xs sm:text-sm text-red-700 font-medium">
+                        @actionError
+                    </div>
+                }
+
+                <!-- Reservations & Verification Codes -->
+                <div class="space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h4 class="text-sm sm:text-base font-bold text-gray-900">Recipient Reservations &amp; Handoff Codes</h4>
+                            <p class="text-xs text-gray-500">Ask the person picking up for their verification code and confirm handoff below.</p>
+                        </div>
+
+                        @if (reservations.Any())
+                        {
+                            <div class="relative w-full sm:w-64">
+                                <svg class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                </svg>
+                                <input type="text" @bind="codeFilter" @bind:event="oninput"
+                                       placeholder="Verify code (e.g. FA-2278)..."
+                                       class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1E3E2B]/20 focus:border-[#1E3E2B]" />
+                            </div>
+                        }
+                    </div>
+
+                    @if (isLoading && !reservations.Any())
+                    {
+                        <div class="py-10 text-center text-xs text-gray-400">Loading reservations...</div>
+                    }
+                    else if (!reservations.Any())
+                    {
+                        <div class="p-8 bg-gray-50 border border-dashed border-gray-200 rounded-2xl text-center space-y-2">
+                            <div class="w-10 h-10 rounded-full bg-[#EAF2EC] text-[#1E3E2B] mx-auto flex items-center justify-center">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10" />
+                                    <polyline points="12 6 12 12 16 14" />
+                                </svg>
+                            </div>
+                            <div class="text-sm font-bold text-gray-900">Waiting for recipients</div>
+                            <p class="text-xs text-gray-500 max-w-md mx-auto">
+                                Nobody has reserved from this listing yet. When someone reserves portions, their name, pickup notes, and verification code will appear here automatically.
+                            </p>
+                        </div>
+                    }
+                    else if (!filteredReservations.Any())
+                    {
+                        <div class="p-6 bg-gray-50 rounded-2xl text-center text-xs text-gray-500">
+                            No reservation matches "<strong>@codeFilter</strong>".
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="space-y-3.5">
+                            @foreach (var res in filteredReservations)
+                            {
+                                <div class="p-4 sm:p-5 bg-white border border-[#E5E9E2] rounded-2xl space-y-4 shadow-2xs hover:border-[#C5DCD0] transition-colors">
+                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <!-- Recipient Info -->
+                                        <div class="flex items-center gap-3 min-w-0">
+                                            <div class="w-10 h-10 rounded-full bg-[#EAF2EC] text-[#1E3E2B] font-bold text-xs flex items-center justify-center shrink-0">
+                                                @GetInitials(res.RecipientName)
+                                            </div>
+                                            <div class="min-w-0">
+                                                <div class="flex flex-wrap items-center gap-2">
+                                                    <span class="text-sm font-bold text-gray-900 truncate">@res.RecipientName</span>
+                                                    <span class="text-[11px] text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">@res.RecipientRole</span>
+                                                </div>
+                                                <div class="text-xs text-emerald-700 font-semibold mt-0.5">
+                                                    @res.PortionsReserved portion(s) reserved • @res.ReservationDate.ToLocalTime().ToString("MMM dd, h:mm tt")
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Verification Code Pill -->
+                                        <div class="flex items-center gap-2.5 shrink-0">
+                                            <div class="px-3.5 py-2 rounded-xl bg-[#EAF2EC]/70 border border-[#CFE0D2] text-center">
+                                                <span class="block text-[9px] font-bold uppercase tracking-wider text-gray-500">Code</span>
+                                                <span class="text-base font-extrabold font-mono tracking-wider text-[#1E3E2B]">@res.VerificationCode</span>
+                                            </div>
+                                            <span class="text-xs font-semibold px-3 py-1.5 rounded-full @GetStatusClass(res.Status)">
+                                                @res.Status
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    @if (!string.IsNullOrWhiteSpace(res.Notes))
+                                    {
+                                        <div class="px-3.5 py-2.5 bg-gray-50 rounded-xl text-xs text-gray-700">
+                                            <span class="font-semibold text-gray-500">Arrival / Pickup Notes:</span> @res.Notes
+                                        </div>
+                                    }
+
+                                    <!-- Donor Handoff Controls -->
+                                    <div class="pt-3 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2.5">
+                                        <div class="flex items-center gap-2">
+                                            <label class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Status:</label>
+                                            <select value="@res.Status"
+                                                    disabled="@(updatingReservationId == res.Id)"
+                                                    @onchange="e => HandleStatusDropdown(res.Id, e)"
+                                                    class="px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#1E3E2B]/20 cursor-pointer">
+                                                <option value="@DonationStatus.Confirmed">Confirmed</option>
+                                                <option value="@DonationStatus.ReadyForPickup">Ready for Pickup</option>
+                                                <option value="@DonationStatus.Collected">Collected</option>
+                                                <option value="@DonationStatus.Completed">Completed</option>
+                                                <option value="@DonationStatus.Cancelled">Cancelled</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="flex items-center gap-2">
+                                            @if (res.Status == DonationStatus.Confirmed)
+                                            {
+                                                <button type="button"
+                                                        disabled="@(updatingReservationId == res.Id)"
+                                                        @onclick="() => UpdateStatusAsync(res.Id, DonationStatus.ReadyForPickup)"
+                                                        class="px-3.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-semibold transition-colors disabled:opacity-50">
+                                                    Mark Ready
+                                                </button>
+                                            }
+                                            @if (res.Status == DonationStatus.Confirmed || res.Status == DonationStatus.ReadyForPickup)
+                                            {
+                                                <button type="button"
+                                                        disabled="@(updatingReservationId == res.Id)"
+                                                        @onclick="() => UpdateStatusAsync(res.Id, DonationStatus.Collected)"
+                                                        class="px-4 py-1.5 rounded-xl bg-[#1E3E2B] hover:bg-[#163023] text-white text-xs font-semibold shadow-2xs transition-colors disabled:opacity-50">
+                                                    @(updatingReservationId == res.Id ? "Updating..." : "Verify & Mark Collected ✓")
+                                                </button>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 sm:px-8 py-4 bg-gray-50 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-4">
+                    <button type="button" @onclick="RefreshReservationsAsync"
+                            class="text-xs font-semibold text-[#1E3E2B] hover:underline flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <polyline points="23 4 23 10 17 10"></polyline>
+                            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                        </svg>
+                        <span>Refresh now</span>
+                    </button>
+
+                    @if (Donation.Status == DonationStatus.Available && !reservations.Any(r => r.Status != DonationStatus.Cancelled))
+                    {
+                        <button type="button" @onclick="CancelListingAsync" disabled="@isCancelling"
+                                class="text-xs font-semibold text-red-600 hover:underline disabled:opacity-50">
+                            @(isCancelling ? "Cancelling..." : "Cancel listing")
+                        </button>
+                    }
+                </div>
+                <button type="button" @onclick="Close"
+                        class="px-5 py-2.5 text-xs sm:text-sm font-semibold text-gray-700 hover:text-gray-900 rounded-xl hover:bg-gray-200 transition-colors">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public EventCallback<bool> IsOpenChanged { get; set; }
+    [Parameter] public FoodDonation? Donation { get; set; }
+    [Parameter] public EventCallback OnStatusUpdated { get; set; }
+
+    private List<Reservation> reservations = new();
+    private string codeFilter = "";
+    private string actionError = "";
+    private bool isLoading = false;
+    private bool isCancelling = false;
+    private string? updatingReservationId;
+    private string? _loadedDonationId;
+    private bool _wasOpen;
+    private CancellationTokenSource? _pollCts;
+
+    private IEnumerable<Reservation> filteredReservations =>
+        string.IsNullOrWhiteSpace(codeFilter)
+            ? reservations
+            : reservations.Where(r =>
+                r.VerificationCode.Contains(codeFilter.Trim(), StringComparison.OrdinalIgnoreCase) ||
+                r.RecipientName.Contains(codeFilter.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    protected override void OnInitialized()
+    {
+        DonationService.OnChange += HandleGlobalStateChanged;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (IsOpen && Donation != null && (!_wasOpen || _loadedDonationId != Donation.Id))
+        {
+            _loadedDonationId = Donation.Id;
+            codeFilter = "";
+            actionError = "";
+            await RefreshReservationsAsync();
+            StartPolling();
+        }
+        else if (!IsOpen && _wasOpen)
+        {
+            StopPolling();
+            _loadedDonationId = null;
+        }
+        _wasOpen = IsOpen;
+    }
+
+    private async Task RefreshReservationsAsync()
+    {
+        if (Donation == null) return;
+        isLoading = true;
+        try
+        {
+            reservations = await DonationService.GetReservationsForDonationAsync(
+                Donation.Id,
+                AuthService.CurrentUser?.AccessToken);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task HandleStatusDropdown(string reservationId, ChangeEventArgs e)
+    {
+        if (Enum.TryParse<DonationStatus>(e.Value?.ToString(), out var newStatus))
+        {
+            await UpdateStatusAsync(reservationId, newStatus);
+        }
+    }
+
+    private async Task UpdateStatusAsync(string reservationId, DonationStatus newStatus)
+    {
+        actionError = "";
+        updatingReservationId = reservationId;
+        try
+        {
+            await DonationService.UpdateReservationStatusAsync(
+                reservationId,
+                newStatus,
+                AuthService.CurrentUser?.AccessToken);
+            await RefreshReservationsAsync();
+            await OnStatusUpdated.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            actionError = ex.Message;
+        }
+        finally
+        {
+            updatingReservationId = null;
+        }
+    }
+
+    private async void HandleGlobalStateChanged()
+    {
+        if (!IsOpen || Donation == null) return;
+        await InvokeAsync(async () =>
+        {
+            await RefreshReservationsAsync();
+            StateHasChanged();
+        });
+    }
+
+    private void StartPolling()
+    {
+        StopPolling();
+        _pollCts = new CancellationTokenSource();
+        var token = _pollCts.Token;
+
+        _ = Task.Run(async () =>
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(8));
+            try
+            {
+                while (await timer.WaitForNextTickAsync(token))
+                {
+                    await InvokeAsync(async () =>
+                    {
+                        if (IsOpen && Donation != null)
+                        {
+                            await RefreshReservationsAsync();
+                            StateHasChanged();
+                        }
+                    });
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // Expected when modal closes or component disposes
+            }
+        }, token);
+    }
+
+    private void StopPolling()
+    {
+        if (_pollCts != null)
+        {
+            _pollCts.Cancel();
+            _pollCts.Dispose();
+            _pollCts = null;
+        }
+    }
+
+    private async Task CancelListingAsync()
+    {
+        if (Donation == null) return;
+        actionError = "";
+        isCancelling = true;
+        try
+        {
+            await DonationService.CancelDonationAsync(Donation.Id, AuthService.CurrentUser?.AccessToken);
+            await OnStatusUpdated.InvokeAsync();
+            await Close();
+        }
+        catch (Exception ex)
+        {
+            actionError = ex.Message;
+        }
+        finally
+        {
+            isCancelling = false;
+        }
+    }
+
+    private async Task Close()
+    {
+        StopPolling();
+        IsOpen = false;
+        await IsOpenChanged.InvokeAsync(false);
+    }
+
+    private static string GetInitials(string name)
+    {
+        var parts = (name ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return "?";
+        if (parts.Length == 1) return parts[0].Substring(0, Math.Min(2, parts[0].Length)).ToUpperInvariant();
+        return string.Concat(char.ToUpperInvariant(parts[0][0]), char.ToUpperInvariant(parts[^1][0]));
+    }
+
+    private static string GetStatusClass(DonationStatus status) => status switch
+    {
+        DonationStatus.Confirmed => "bg-[#FEF3E2] text-[#B45309]",
+        DonationStatus.ReadyForPickup => "bg-blue-100 text-blue-800",
+        DonationStatus.Collected or DonationStatus.Completed => "bg-[#EAF2EC] text-[#1E3E2B]",
+        DonationStatus.Cancelled => "bg-red-100 text-red-700",
+        _ => "bg-gray-100 text-gray-700"
+    };
+
+    private static string GetDonationStatusClass(DonationStatus status) => status switch
+    {
+        DonationStatus.Available => "bg-emerald-50 text-emerald-700",
+        DonationStatus.Reserved => "bg-[#FEF3E2] text-[#B45309]",
+        DonationStatus.Completed => "bg-[#EAF2EC] text-[#1E3E2B]",
+        _ => "bg-gray-100 text-gray-700"
+    };
+
+    public void Dispose()
+    {
+        StopPolling();
+        DonationService.OnChange -= HandleGlobalStateChanged;
+    }
+}

@@ -95,29 +95,40 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-[#F2F3EF] text-gray-700">
-                    @foreach (var item in filteredActivities)
+                    @if (!filteredActivities.Any())
                     {
-                        <tr class="hover:bg-gray-50/60 transition-colors">
-                            <td class="py-4 px-6 font-semibold text-gray-900">
-                                @item.DonationTitle
-                            </td>
-                            <td class="py-4 px-6">
-                                <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold @(item.Type == ActivityType.Reservation ? "bg-purple-50 text-purple-700" : "bg-blue-50 text-blue-700")">
-                                    @item.Type
-                                </span>
-                            </td>
-                            <td class="py-4 px-6 text-gray-500">
-                                @item.DateFormatted
-                            </td>
-                            <td class="py-4 px-6 text-gray-700 font-medium">
-                                @item.QuantityFormatted
-                            </td>
-                            <td class="py-4 px-6 text-right">
-                                <span class="inline-block px-2.5 py-1 rounded-full text-[11px] font-semibold @GetStatusClass(item.Status)">
-                                    @item.Status
-                                </span>
+                        <tr>
+                            <td colspan="5" class="py-10 px-6 text-center text-gray-400">
+                                No history records yet. Post a donation or reserve food to start tracking your impact!
                             </td>
                         </tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in filteredActivities)
+                        {
+                            <tr class="hover:bg-gray-50/60 transition-colors">
+                                <td class="py-4 px-6 font-semibold text-gray-900">
+                                    @item.DonationTitle
+                                </td>
+                                <td class="py-4 px-6">
+                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold @(item.Type == ActivityType.Reservation ? "bg-purple-50 text-purple-700" : "bg-blue-50 text-blue-700")">
+                                        @item.Type
+                                    </span>
+                                </td>
+                                <td class="py-4 px-6 text-gray-500">
+                                    @item.DateFormatted
+                                </td>
+                                <td class="py-4 px-6 text-gray-700 font-medium">
+                                    @item.QuantityFormatted
+                                </td>
+                                <td class="py-4 px-6 text-right">
+                                    <span class="inline-block px-2.5 py-1 rounded-full text-[11px] font-semibold @GetStatusClass(item.Status)">
+                                        @item.Status
+                                    </span>
+                                </td>
+                            </tr>
+                        }
                     }
                 </tbody>
             </table>
@@ -150,7 +161,9 @@
 
     private async Task LoadData()
     {
-        activities = await DonationService.GetRecentActivitiesAsync();
+        activities = await DonationService.GetRecentActivitiesAsync(
+            AuthService.CurrentUser?.Id,
+            AuthService.CurrentUser?.AccessToken);
         StateHasChanged();
     }
 

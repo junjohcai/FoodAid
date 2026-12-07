@@ -135,6 +135,8 @@
         _ => reservations
     };
 
+    private CancellationTokenSource? _pollCts;
+
     protected override async Task OnInitializedAsync()
     {
         if (!AuthService.IsAuthenticated)
@@ -144,17 +146,24 @@
         }
         DonationService.OnChange += HandleStateChanged;
         await LoadData();
+        StartPolling();
     }
 
     private async Task LoadData()
     {
-        reservations = await DonationService.GetReservationsAsync();
+        reservations = await DonationService.GetReservationsAsync(
+            AuthService.CurrentUser?.Id,
+            AuthService.CurrentUser?.AccessToken);
+        if (selectedReservation != null)
+        {
+            selectedReservation = reservations.FirstOrDefault(r => r.Id == selectedReservation.Id) ?? selectedReservation;
+        }
         StateHasChanged();
     }
 
     private async Task MarkAsCollected(Reservation res)
     {
-        await DonationService.UpdateReservationStatusAsync(res.Id, DonationStatus.Collected);
+        await DonationService.UpdateReservationStatusAsync(res.Id, DonationStatus.Collected, AuthService.CurrentUser?.AccessToken);
         await LoadData();
     }
 
@@ -180,8 +189,37 @@
         _ => "bg-gray-100 text-gray-700"
     };
 
+    private void StartPolling()
+    {
+        _pollCts = new CancellationTokenSource();
+        var token = _pollCts.Token;
+
+        _ = Task.Run(async () =>
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(8));
+            try
+            {
+                while (await timer.WaitForNextTickAsync(token))
+                {
+                    await InvokeAsync(async () =>
+                    {
+                        await LoadData();
+                    });
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }, token);
+    }
+
     public void Dispose()
     {
+        if (_pollCts != null)
+        {
+            _pollCts.Cancel();
+            _pollCts.Dispose();
+        }
         DonationService.OnChange -= HandleStateChanged;
     }
 }

@@ -1,4 +1,5 @@
 @inject IDonationService DonationService
+@inject IAuthService AuthService
 
 @if (IsOpen && Reservation != null)
 {
@@ -105,6 +106,12 @@
                         </div>
                     </div>
                 </div>
+                @if (!string.IsNullOrWhiteSpace(actionError))
+                {
+                    <div class="p-3.5 bg-red-50 border border-red-200 rounded-xl text-xs sm:text-sm text-red-700 font-medium">
+                        @actionError
+                    </div>
+                }
             </div>
 
             <!-- Modal Action Buttons -->
@@ -118,11 +125,11 @@
                 </button>
 
                 <div class="flex items-center justify-end gap-3">
-                    @if (Reservation.Status != DonationStatus.Collected && Reservation.Status != DonationStatus.Completed)
+                    @if (Reservation.Status != DonationStatus.Collected && Reservation.Status != DonationStatus.Completed && Reservation.Status != DonationStatus.Cancelled)
                     {
-                        <button type="button" @onclick="MarkAsCollected"
-                                class="px-6 py-3 text-sm sm:text-base font-semibold text-white bg-[#1E3E2B] hover:bg-[#163023] rounded-xl shadow-xs transition-colors">
-                            Mark as Collected ✓
+                        <button type="button" @onclick="MarkAsCollected" disabled="@isUpdating"
+                                class="px-6 py-3 text-sm sm:text-base font-semibold text-white bg-[#1E3E2B] hover:bg-[#163023] rounded-xl shadow-xs transition-colors disabled:opacity-50">
+                            @(isUpdating ? "Updating..." : "Mark as Collected ✓")
                         </button>
                     }
                     <button type="button" @onclick="Close"
@@ -141,12 +148,26 @@
     [Parameter] public Reservation? Reservation { get; set; }
     [Parameter] public EventCallback OnStatusUpdated { get; set; }
 
+    private bool isUpdating = false;
+    private string actionError = "";
+
     private async Task MarkAsCollected()
     {
-        if (Reservation != null)
+        if (Reservation == null) return;
+        actionError = "";
+        isUpdating = true;
+        try
         {
-            await DonationService.UpdateReservationStatusAsync(Reservation.Id, DonationStatus.Collected);
+            await DonationService.UpdateReservationStatusAsync(Reservation.Id, DonationStatus.Collected, AuthService.CurrentUser?.AccessToken);
             await OnStatusUpdated.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            actionError = ex.Message;
+        }
+        finally
+        {
+            isUpdating = false;
         }
     }
 

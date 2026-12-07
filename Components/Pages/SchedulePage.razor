@@ -43,9 +43,12 @@
                 <div class="bg-white rounded-3xl border border-[#EBECE7] p-6 lg:p-7 shadow-2xs space-y-5">
                     <!-- Top Bar: Status + Time -->
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-100">
-                        <div class="flex items-center gap-3">
+                        <div class="flex flex-wrap items-center gap-2.5">
                             <span class="text-xs font-semibold px-3 py-1 rounded-full @GetStatusClass(res.Status)">
                                 @res.Status
+                            </span>
+                            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full @(IsGiving(res) ? "bg-amber-50 text-amber-800 border border-amber-200" : "bg-[#EAF2EC] text-[#1E3E2B]")">
+                                @(IsGiving(res) ? "You're Giving" : "You're Picking Up")
                             </span>
                             <span class="text-xs font-mono font-bold text-gray-600 bg-gray-100 px-2.5 py-1 rounded-lg">
                                 Token: @res.VerificationCode
@@ -116,6 +119,8 @@
 
 @code {
     private List<Reservation> reservations = new();
+    private HashSet<string> myDonationIds = new(StringComparer.OrdinalIgnoreCase);
+    private CancellationTokenSource? _pollCts;
 
     protected override async Task OnInitializedAsync()
     {
@@ -126,19 +131,58 @@
         }
         DonationService.OnChange += HandleStateChanged;
         await LoadData();
+        StartPolling();
     }
 
     private async Task LoadData()
     {
-        reservations = await DonationService.GetReservationsAsync();
+        var userId = AuthService.CurrentUser?.Id;
+        var token = AuthService.CurrentUser?.AccessToken;
+        if (!string.IsNullOrWhiteSpace(userId))
+        {
+            var myDonations = await DonationService.GetMyDonationsAsync(userId, token);
+            myDonationIds = myDonations.Select(d => d.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            reservations = await DonationService.GetScheduleReservationsAsync(userId, token);
+        }
+        else
+        {
+            myDonationIds.Clear();
+            reservations = new();
+        }
         StateHasChanged();
+    }
+
+    private bool IsGiving(Reservation res) => myDonationIds.Contains(res.DonationId);
+
+    private void StartPolling()
+    {
+        _pollCts = new CancellationTokenSource();
+        var token = _pollCts.Token;
+
+        _ = Task.Run(async () =>
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(8));
+            try
+            {
+                while (await timer.WaitForNextTickAsync(token))
+                {
+                    await InvokeAsync(async () =>
+                    {
+                        await LoadData();
+                    });
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }, token);
     }
 
     private async Task UpdateStatus(string reservationId, ChangeEventArgs e)
     {
         if (Enum.TryParse<DonationStatus>(e.Value?.ToString(), out var newStatus))
         {
-            await DonationService.UpdateReservationStatusAsync(reservationId, newStatus);
+            await DonationService.UpdateReservationStatusAsync(reservationId, newStatus, AuthService.CurrentUser?.AccessToken);
             await LoadData();
         }
     }
@@ -162,6 +206,11 @@
 
     public void Dispose()
     {
+        if (_pollCts != null)
+        {
+            _pollCts.Cancel();
+            _pollCts.Dispose();
+        }
         DonationService.OnChange -= HandleStateChanged;
     }
 }

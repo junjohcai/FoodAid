@@ -66,13 +66,22 @@
                     </div>
                 </div>
 
-                <!-- Portions & Pickup Window -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <!-- Portions, Max per Person & Pickup Window -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                        <label class="block text-sm font-semibold text-gray-800 mb-1.5">Available Portions / Meals *</label>
+                        <label class="block text-sm font-semibold text-gray-800 mb-1.5">Total Portions / Meals *</label>
                         <InputNumber @bind-Value="donationModel.PortionsTotal"
                                      class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#1E3E2B]/20 focus:border-[#1E3E2B]" />
                         <ValidationMessage For="@(() => donationModel.PortionsTotal)" class="text-xs sm:text-sm text-red-500 mt-1" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-800 mb-1.5">Max per Person <span class="text-xs font-normal text-gray-400">(Optional)</span></label>
+                        <InputNumber @bind-Value="donationModel.MaxPortionsPerReservation"
+                                     placeholder="No limit"
+                                     min="1"
+                                     max="@donationModel.PortionsTotal"
+                                     class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#1E3E2B]/20 focus:border-[#1E3E2B]" />
+                        <span class="text-[11px] text-gray-400 mt-1 block">Leave blank for no cap</span>
                     </div>
                     <div>
                         <label class="block text-sm font-semibold text-gray-800 mb-1.5">Pickup Time Window *</label>
@@ -87,7 +96,7 @@
                 <div>
                     <label class="block text-sm font-semibold text-gray-800 mb-1.5">Pickup Location Address *</label>
                     <InputText @bind-Value="donationModel.PickupAddress"
-                               placeholder="e.g. 736 Divisadero St, San Francisco, CA"
+                               placeholder="e.g. 128 Gen. Maxilom Ave, Cebu City, Cebu"
                                class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#1E3E2B]/20 focus:border-[#1E3E2B]" />
                     <ValidationMessage For="@(() => donationModel.PickupAddress)" class="text-xs sm:text-sm text-red-500 mt-1" />
                 </div>
@@ -221,15 +230,22 @@
                                class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#1E3E2B]/20" />
                 </div>
 
+                @if (!string.IsNullOrWhiteSpace(submitError))
+                {
+                    <div class="p-3.5 bg-red-50 border border-red-200 rounded-xl text-xs sm:text-sm text-red-700 font-medium">
+                        @submitError
+                    </div>
+                }
+
                 <!-- Modal Actions -->
                 <div class="pt-5 border-t border-gray-100 flex items-center justify-end gap-3">
                     <button type="button" @onclick="Close"
                             class="px-5 py-3 text-sm sm:text-base font-medium text-gray-700 hover:text-gray-900 rounded-xl hover:bg-gray-100 transition-colors">
                         Cancel
                     </button>
-                    <button type="submit" disabled="@isUploading"
+                    <button type="submit" disabled="@(isUploading || isSubmitting)"
                             class="px-7 py-3 text-sm sm:text-base font-semibold text-white bg-[#1E3E2B] hover:bg-[#163023] rounded-xl shadow-sm transition-all transform active:scale-95 flex items-center gap-2 disabled:opacity-50">
-                        <span>Publish Donation</span>
+                        <span>@(isSubmitting ? "Publishing..." : "Publish Donation")</span>
                         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                             <polyline points="9 18 15 12 9 6"></polyline>
                         </svg>
@@ -254,7 +270,9 @@
     private string uploadedImageUrl = "";
     private string uploadedFileName = "";
     private string uploadError = "";
+    private string submitError = "";
     private bool isUploading = false;
+    private bool isSubmitting = false;
     private bool _wasOpen;
 
     protected override void OnParametersSet()
@@ -264,7 +282,7 @@
             donationModel = new FoodDonation
             {
                 DonorName = AuthService.CurrentUser?.Name ?? "The Mill Bakery",
-                PickupAddress = "736 Divisadero St, San Francisco, CA",
+                PickupAddress = "128 Gen. Maxilom Ave, Cebu City, Cebu",
                 PickupWindow = "Pickup Today, 4–6 PM",
                 PortionsTotal = 8,
                 PortionsAvailable = 8,
@@ -276,6 +294,7 @@
             uploadedImageUrl = "";
             uploadedFileName = "";
             uploadError = "";
+            submitError = "";
         }
         _wasOpen = IsOpen;
     }
@@ -375,9 +394,36 @@
 
     private async Task HandleSubmit()
     {
-        await DonationService.CreateDonationAsync(donationModel);
-        await Close();
-        await OnDonationPosted.InvokeAsync();
+        submitError = "";
+        if (donationModel.MaxPortionsPerReservation.HasValue)
+        {
+            if (donationModel.MaxPortionsPerReservation.Value < 1)
+            {
+                submitError = "Max per person must be at least 1 portion (or leave blank for no limit).";
+                return;
+            }
+            if (donationModel.MaxPortionsPerReservation.Value > donationModel.PortionsTotal)
+            {
+                submitError = $"Max per person ({donationModel.MaxPortionsPerReservation.Value}) cannot exceed total portions ({donationModel.PortionsTotal}).";
+                return;
+            }
+        }
+
+        isSubmitting = true;
+        try
+        {
+            await DonationService.CreateDonationAsync(donationModel, AuthService.CurrentUser);
+            await Close();
+            await OnDonationPosted.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            submitError = ex.Message;
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
     }
 
     private async Task Close()

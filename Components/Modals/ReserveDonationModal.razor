@@ -26,7 +26,7 @@
 
                 <!-- Title & Donor in Header Overlay -->
                 <div class="absolute bottom-5 left-6 right-6 text-white">
-                    <p class="text-sm sm:text-base font-medium text-white/90">@Donation.DonorName • @Donation.DistanceMiles.ToString("0.0") mi away</p>
+                    <p class="text-sm sm:text-base font-medium text-white/90">@Donation.DonorName • @Donation.DonorType</p>
                     <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white drop-shadow-sm mt-0.5">@Donation.Title</h2>
                 </div>
             </div>
@@ -57,6 +57,10 @@
                         <div>
                             <span class="text-xs text-gray-500 block font-medium">Available</span>
                             <span class="text-sm sm:text-base font-bold text-emerald-700">@Donation.PortionsAvailable portions</span>
+                            @if (Donation.MaxPortionsPerReservation is > 0)
+                            {
+                                <span class="block text-xs font-semibold text-[#1E3E2B] mt-0.5">Limit: max @Donation.MaxPortionsPerReservation per person</span>
+                            }
                         </div>
                     </div>
                 </div>
@@ -114,21 +118,34 @@
                 <div class="p-5 bg-[#EAF2EC]/55 border border-[#CFE0D2] rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                         <span class="block text-sm sm:text-base font-bold text-gray-900">How many portions to reserve?</span>
-                        <span class="text-xs sm:text-sm text-gray-600">Reserved for @(AuthService.CurrentUser?.Name ?? "Guest")</span>
+                        <span class="text-xs sm:text-sm text-gray-600">
+                            Reserved for @(AuthService.CurrentUser?.Name ?? "Guest")
+                            @if (Donation.MaxPortionsPerReservation is > 0)
+                            {
+                                <span class="font-semibold text-[#1E3E2B]"> • Max @Donation.MaxPortionsPerReservation/person@(alreadyReservedByUser > 0 ? $" ({alreadyReservedByUser} already reserved)" : "")</span>
+                            }
+                        </span>
                     </div>
 
                     <div class="flex items-center gap-4">
-                        <button type="button" @onclick="DecrementPortions" disabled="@(requestedPortions <= 1)"
+                        <button type="button" @onclick="DecrementPortions" disabled="@(requestedPortions <= 1 || MaxAllowedForUser <= 0)"
                                 class="w-10 h-10 rounded-xl bg-white border border-gray-300 text-gray-800 text-lg font-bold flex items-center justify-center hover:bg-gray-100 disabled:opacity-40 transition-colors shadow-2xs">
                             -
                         </button>
                         <span class="font-extrabold text-xl text-gray-900 w-10 text-center">@requestedPortions</span>
-                        <button type="button" @onclick="IncrementPortions" disabled="@(requestedPortions >= Donation.PortionsAvailable)"
+                        <button type="button" @onclick="IncrementPortions" disabled="@(requestedPortions >= MaxAllowedForUser)"
                                 class="w-10 h-10 rounded-xl bg-white border border-gray-300 text-gray-800 text-lg font-bold flex items-center justify-center hover:bg-gray-100 disabled:opacity-40 transition-colors shadow-2xs">
                             +
                         </button>
                     </div>
                 </div>
+
+                @if (HasReachedPerUserLimit && !IsOwnDonation)
+                {
+                    <div class="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-xs sm:text-sm text-amber-800 font-medium">
+                        You have already reserved your maximum allowance of @Donation.MaxPortionsPerReservation portion(s) for this listing.
+                    </div>
+                }
 
                 <!-- Optional Notes -->
                 <div>
@@ -136,6 +153,20 @@
                     <input type="text" @bind="reservationNotes" placeholder="e.g. Arriving with van around 4:15 PM"
                            class="w-full px-4 py-3 text-sm sm:text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1E3E2B]/20 focus:border-[#1E3E2B]" />
                 </div>
+
+                @if (IsOwnDonation)
+                {
+                    <div class="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-xs sm:text-sm text-amber-800 font-medium">
+                        This is your own donation listing. You cannot reserve portions from your own post.
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(submitError))
+                {
+                    <div class="p-3.5 bg-red-50 border border-red-200 rounded-xl text-xs sm:text-sm text-red-700 font-medium">
+                        @submitError
+                    </div>
+                }
             </div>
 
             <!-- Modal Footer -->
@@ -149,7 +180,7 @@
                             class="px-5 py-3 text-sm sm:text-base font-medium text-gray-700 hover:text-gray-900 rounded-xl hover:bg-gray-200 transition-colors">
                         Cancel
                     </button>
-                    <button type="button" @onclick="ConfirmReservation" disabled="@isSubmitting"
+                    <button type="button" @onclick="ConfirmReservation" disabled="@(isSubmitting || IsOwnDonation || MaxAllowedForUser <= 0)"
                             class="px-7 py-3 text-sm sm:text-base font-semibold text-white bg-[#1E3E2B] hover:bg-[#163023] rounded-xl shadow-sm transition-all transform active:scale-95 flex items-center gap-2 disabled:opacity-50">
                         @if (isSubmitting)
                         {
@@ -176,26 +207,65 @@
     [Parameter] public EventCallback OnReserved { get; set; }
 
     private int requestedPortions = 1;
+    private int alreadyReservedByUser = 0;
     private string reservationNotes = "";
+    private string submitError = "";
     private bool isSubmitting = false;
     private string? _lastDonationId;
     private bool _wasOpen;
 
-    protected override void OnParametersSet()
+    private bool IsOwnDonation =>
+        Donation != null &&
+        !string.IsNullOrWhiteSpace(AuthService.CurrentUser?.Id) &&
+        !string.IsNullOrWhiteSpace(Donation.DonorUserId) &&
+        string.Equals(Donation.DonorUserId, AuthService.CurrentUser.Id, StringComparison.OrdinalIgnoreCase);
+
+    private int MaxAllowedForUser
+    {
+        get
+        {
+            if (Donation == null) return 0;
+            if (Donation.MaxPortionsPerReservation is > 0)
+            {
+                var remainingAllowance = Math.Max(0, Donation.MaxPortionsPerReservation.Value - alreadyReservedByUser);
+                return Math.Min(Donation.PortionsAvailable, remainingAllowance);
+            }
+            return Donation.PortionsAvailable;
+        }
+    }
+
+    private bool HasReachedPerUserLimit =>
+        Donation?.MaxPortionsPerReservation is > 0 &&
+        alreadyReservedByUser >= Donation.MaxPortionsPerReservation.Value;
+
+    protected override async Task OnParametersSetAsync()
     {
         if (IsOpen && Donation != null && (!_wasOpen || _lastDonationId != Donation.Id))
         {
             _lastDonationId = Donation.Id;
-            requestedPortions = Math.Min(4, Donation.PortionsAvailable);
-            if (requestedPortions <= 0) requestedPortions = 1;
             reservationNotes = "";
+            submitError = "";
+            alreadyReservedByUser = 0;
+
+            var userId = AuthService.CurrentUser?.Id;
+            if (Donation.MaxPortionsPerReservation is > 0 && !string.IsNullOrWhiteSpace(userId))
+            {
+                var existing = await DonationService.GetReservationsForDonationAsync(Donation.Id, AuthService.CurrentUser?.AccessToken);
+                alreadyReservedByUser = existing
+                    .Where(r => r.Status != DonationStatus.Cancelled &&
+                                string.Equals(r.RecipientUserId, userId, StringComparison.OrdinalIgnoreCase))
+                    .Sum(r => r.PortionsReserved);
+            }
+
+            requestedPortions = Math.Min(4, MaxAllowedForUser);
+            if (requestedPortions <= 0) requestedPortions = MaxAllowedForUser > 0 ? 1 : 0;
         }
         _wasOpen = IsOpen;
     }
 
     private void IncrementPortions()
     {
-        if (Donation != null && requestedPortions < Donation.PortionsAvailable)
+        if (Donation != null && requestedPortions < MaxAllowedForUser)
         {
             requestedPortions++;
         }
@@ -212,13 +282,18 @@
     private async Task ConfirmReservation()
     {
         if (Donation == null) return;
+        submitError = "";
         isSubmitting = true;
 
         try
         {
-            await DonationService.CreateReservationAsync(Donation.Id, requestedPortions, reservationNotes);
+            await DonationService.CreateReservationAsync(Donation.Id, requestedPortions, reservationNotes, AuthService.CurrentUser);
             await Close();
             await OnReserved.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            submitError = ex.Message;
         }
         finally
         {
